@@ -1,26 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type KeyboardEvent } from "react";
 import { fetchCities } from "../api/client";
-import type { City, Country } from "../api/types";
+import type { City } from "../api/types";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 
 interface Props {
-  countries: Country[];
-  country: string;
-  onCountryChange: (country: string) => void;
   selectedCity: City | null;
   onSelectCity: (city: City) => void;
+  /** "hero": large centred field on the landing page. "compact": inline field in the map header. */
+  variant?: "hero" | "compact";
+  autoFocus?: boolean;
 }
 
-/** Country selector plus an accessible city autocomplete (ARIA combobox pattern). */
-export function LocationPicker({ countries, country, onCountryChange, selectedCity, onSelectCity }: Props) {
+/** Accessible city autocomplete (ARIA combobox pattern). */
+export function LocationPicker({ selectedCity, onSelectCity, variant = "compact", autoFocus = false }: Props) {
   const [text, setText] = useState(selectedCity?.label ?? "");
   const [syncedLabel, setSyncedLabel] = useState(selectedCity?.label);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const listId = useId();
 
-  // When the selected city changes from outside (URL, quick pick), show its label.
+  // When the selected city changes from outside (URL, Back/Forward, header search), show its label.
   if (selectedCity?.label !== syncedLabel) {
     setSyncedLabel(selectedCity?.label);
     setText(selectedCity?.label ?? "");
@@ -30,8 +30,8 @@ export function LocationPicker({ countries, country, onCountryChange, selectedCi
   const searchTerm = text === selectedCity?.label ? "" : text.trim();
   const debouncedTerm = useDebouncedValue(searchTerm, 250);
   const cities = useQuery({
-    queryKey: ["cities", country, debouncedTerm],
-    queryFn: ({ signal }) => fetchCities({ country: country || undefined, q: debouncedTerm || undefined, limit: 10 }, signal),
+    queryKey: ["cities", debouncedTerm],
+    queryFn: ({ signal }) => fetchCities({ q: debouncedTerm || undefined, limit: 10 }, signal),
     enabled: open,
     staleTime: 5 * 60_000,
   });
@@ -73,29 +73,18 @@ export function LocationPicker({ countries, country, onCountryChange, selectedCi
   const activeOption = options[activeIndex];
 
   return (
-    <section className="location-picker" aria-label="Choose a destination">
-      <h2 className="picker-title">Where do you want to eat?</h2>
-      {countries.length > 1 && (
-        <label className="field">
-          <span>Country</span>
-          <select value={country} onChange={(event) => onCountryChange(event.target.value)}>
-            <option value="">All countries</option>
-            {countries.map((item) => (
-              <option key={item.country_code} value={item.country_code}>
-                {item.country_name ?? item.country_code}
-              </option>
-            ))}
-          </select>
+    <div className={`location-picker ${variant}`} role="search">
+      <div className="combobox">
+        <label htmlFor={`${listId}-input`} className="visually-hidden">
+          City
         </label>
-      )}
-      <div className="field combobox">
-        <label htmlFor={`${listId}-input`}>City</label>
         <input
           id={`${listId}-input`}
           type="text"
           role="combobox"
           autoComplete="off"
-          placeholder="Search a city, e.g. Porto or Lisboa"
+          placeholder={variant === "hero" ? "Which city? Try Porto or Lisboa" : "Search another city"}
+          autoFocus={autoFocus}
           aria-autocomplete="list"
           aria-expanded={open}
           aria-controls={listId}
@@ -106,10 +95,10 @@ export function LocationPicker({ countries, country, onCountryChange, selectedCi
             setOpen(true);
             setActiveIndex(-1);
           }}
-          onFocus={(event) => {
-            event.target.select();
-            setOpen(true);
-          }}
+          // Focus alone (e.g. autofocus on the landing page) does not open the list; a click,
+          // typing or ArrowDown does.
+          onFocus={(event) => event.target.select()}
+          onClick={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
         />
@@ -138,6 +127,6 @@ export function LocationPicker({ countries, country, onCountryChange, selectedCi
           </ul>
         )}
       </div>
-    </section>
+    </div>
   );
 }

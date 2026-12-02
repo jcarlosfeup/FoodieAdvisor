@@ -16,7 +16,7 @@ describe("LocationPicker", () => {
       }),
     });
     renderWithQuery(
-      <LocationPicker countries={[]} country="" onCountryChange={vi.fn()} selectedCity={null} onSelectCity={onSelectCity} />,
+      <LocationPicker selectedCity={null} onSelectCity={onSelectCity} />,
     );
     return { fetchMock, onSelectCity, input: screen.getByRole("combobox", { name: "City" }) };
   }
@@ -82,6 +82,15 @@ describe("LocationPicker", () => {
     await user.click(input);
     await user.click(await screen.findByRole("option", { name: /Lisbon/ }));
     expect(onSelectCity).toHaveBeenCalledWith(LISBON);
+  });
+});
+
+describe("LocationPicker focus", () => {
+  it("does not open suggestions on autofocus alone", async () => {
+    mockApi({ "/api/v1/cities": { items: [PORTO], attribution: "" } });
+    renderWithQuery(<LocationPicker variant="hero" selectedCity={null} onSelectCity={vi.fn()} autoFocus />);
+    expect(screen.getByRole("combobox", { name: "City" })).toHaveFocus();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 });
 

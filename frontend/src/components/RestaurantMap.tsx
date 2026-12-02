@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { Bounds, CityDetail, RestaurantSummary } from "../api/types";
 import { buildClusterIndex, visibleFeatures } from "../lib/clusters";
@@ -10,10 +10,13 @@ const TILE_ATTRIBUTION =
   import.meta.env.VITE_TILE_ATTRIBUTION ||
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-// Portugal, zoomed out: the first view before a city is chosen.
-const DEFAULT_CENTER: [number, number] = [39.6, -8.2];
-const DEFAULT_ZOOM = 6;
 const DETAIL_ZOOM = 16;
+const CITY_FIT_OPTIONS: L.FitBoundsOptions = { padding: [24, 24], maxZoom: 15 };
+
+function cityBounds(city: CityDetail): L.LatLngBounds {
+  const extent = city.restaurant_extent;
+  return L.latLngBounds([extent.min_latitude, extent.min_longitude], [extent.max_latitude, extent.max_longitude]);
+}
 
 export interface MapView {
   bounds: Bounds;
@@ -25,14 +28,16 @@ interface Props {
   /** The current view as last reported through onViewChange (null before the map is ready). */
   view: MapView | null;
   selected: { restaurantId: string; latitude: number; longitude: number } | null;
-  city: CityDetail | null;
+  city: CityDetail;
   onViewChange: (view: MapView) => void;
   onSelect: (restaurantId: string) => void;
 }
 
 export function RestaurantMap({ restaurants, view, selected, city, onViewChange, onSelect }: Props) {
+  // The map opens already fitted to the city; FitCity handles later city changes.
+  const [initialBounds] = useState(() => cityBounds(city));
   return (
-    <MapContainer center={DEFAULT_CENTER} zoom={DEFAULT_ZOOM} className="map" aria-label="Restaurant map">
+    <MapContainer bounds={initialBounds} boundsOptions={CITY_FIT_OPTIONS} className="map" aria-label="Restaurant map">
       <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
       <ViewWatcher onViewChange={onViewChange} />
       <FitCity city={city} />
@@ -84,18 +89,11 @@ function ViewWatcher({ onViewChange }: { onViewChange: (view: MapView) => void }
 }
 
 /** Fits the map to the chosen city's restaurants whenever the city changes. */
-function FitCity({ city }: { city: CityDetail | null }) {
+function FitCity({ city }: { city: CityDetail }) {
   const map = useMap();
-  const cityId = city?.city_id;
+  const cityId = city.city_id;
   useEffect(() => {
-    if (!city) return;
-    const extent = city.restaurant_extent;
-    const bounds = L.latLngBounds(
-      [extent.min_latitude, extent.min_longitude],
-      [extent.max_latitude, extent.max_longitude],
-    );
-    if (bounds.getNorthEast().equals(bounds.getSouthWest())) map.setView(bounds.getCenter(), 15);
-    else map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15 });
+    map.fitBounds(cityBounds(city), CITY_FIT_OPTIONS);
     // Only refit when a different city is chosen, not on every re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cityId, map]);

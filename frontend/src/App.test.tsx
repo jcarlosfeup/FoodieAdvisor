@@ -1,20 +1,20 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import type { MapView } from "./components/RestaurantMap";
-import { LISBON, mockApi, PORTO, PORTO_DETAIL, renderWithQuery, restaurant, restaurantDetail } from "./test/utils";
+import { mockApi, PORTO, PORTO_DETAIL, renderWithQuery, restaurant, restaurantDetail } from "./test/utils";
 
 // Leaflet needs a real browser layout; replace the map with a stub that exposes its props.
 vi.mock("./components/RestaurantMap", () => ({
   RestaurantMap: (props: {
     restaurants: { restaurant_id: string }[];
-    city: { name: string } | null;
+    city: { name: string };
     onViewChange: (view: MapView) => void;
     onSelect: (id: string) => void;
   }) => (
     <div data-testid="map">
-      <span>map city: {props.city?.name ?? "none"}</span>
+      <span>map city: {props.city.name}</span>
       <span>markers: {props.restaurants.map((r) => r.restaurant_id).join(",")}</span>
       <button
         onClick={() =>
@@ -47,37 +47,76 @@ const TASCA_B = restaurant("n2", "Tasca B", ["regional", "seafood"]);
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
   mockApi({
-    "/api/v1/countries": { items: [{ country_code: "PT", country_name: "Portugal", city_count: 2, restaurant_count: 811 }], attribution: "" },
-    "/api/v1/cities": { items: [LISBON, PORTO], attribution: "" },
+    "/api/v1/cities": (url: URL) => ({ items: url.searchParams.get("q") === "porto" ? [PORTO] : [], attribution: "" }),
     "/api/v1/cities/2735943": PORTO_DETAIL,
     "/api/v1/restaurants": { items: [TASCA_A, TASCA_B], next_cursor: null, attribution: "" },
     "/api/v1/restaurants/n2": restaurantDetail(TASCA_B, { opening_hours: "Tu-Su 12:00-23:00" }),
   });
 });
 
-describe("App", () => {
-  it("guides the user from city choice to restaurant details", async () => {
+async function searchAndPick(user: ReturnType<typeof userEvent.setup>, text: string, option: RegExp) {
+  const input = screen.getByRole("combobox", { name: "City" });
+  await user.click(input);
+  await user.type(input, text);
+  await user.click(await screen.findByRole("option", { name: option }));
+}
+
+describe("landing page", () => {
+  it("shows only the brand, tagline and a focused city field", () => {
+    renderWithQuery(<App />);
+    expect(screen.getByRole("heading", { level: 1, name: "FoodieAdvisor" })).toBeInTheDocument();
+    expect(screen.getByText("Traditional restaurants close to you")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "City" })).toHaveFocus();
+    expect(screen.queryByTestId("map")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "GeoNames" })).toBeInTheDocument();
+  });
+
+  it("opens the map on the chosen city, and Back returns to the landing page", async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
 
-    // Quick picks before a city is chosen.
-    await user.click(await screen.findByRole("button", { name: /Porto 214/ }));
+    await searchAndPick(user, "porto", /Porto, Portugal/);
+
     expect(await screen.findByText("map city: Porto")).toBeInTheDocument();
+    expect(window.location.search).toBe("?city=2735943");
     expect(screen.getByRole("combobox", { name: "City" })).toHaveValue("Porto, Portugal");
 
-    // The map reports its view; restaurants in it are listed and drawn.
+    await act(async () => {
+      window.history.back();
+      await new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }));
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "FoodieAdvisor" })).toBeInTheDocument();
+    expect(screen.queryByTestId("map")).not.toBeInTheDocument();
+  });
+
+  it("explains an unknown city from a shared link and cleans the URL", async () => {
+    window.history.replaceState(null, "", "/?city=999999");
+    renderWithQuery(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("couldn't find that city");
+    expect(window.location.search).toBe("");
+    expect(screen.getByRole("combobox", { name: "City" })).toBeInTheDocument();
+  });
+});
+
+describe("map explorer", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/?city=2735943"));
+
+  it("lists, filters and selects restaurants in the map view", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await screen.findByText("map city: Porto");
+
     await user.click(screen.getByRole("button", { name: "show Porto centre" }));
     expect(await screen.findByRole("status")).toHaveTextContent("2 traditional restaurants in view");
     expect(screen.getByText("markers: n1,n2")).toBeInTheDocument();
 
-    // Cuisine filter narrows both the list and the map.
     await user.click(screen.getByRole("button", { name: /Regional 1/ }));
     expect(screen.getByRole("status")).toHaveTextContent("1 of 2 traditional restaurants in view");
     const list = screen.getByRole("list", { name: "Restaurants in view" });
     expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringContaining("Tasca B")]);
     expect(screen.getByText("markers: n2")).toBeInTheDocument();
 
-    // Selecting a restaurant shows its details and records it in the URL.
     await user.click(within(list).getByRole("button", { name: /Tasca B/ }));
     expect(await screen.findByText("Tu-Su 12:00-23:00")).toBeInTheDocument();
     expect(window.location.search).toBe("?city=2735943&restaurant=n2");
@@ -90,8 +129,8 @@ describe("App", () => {
   it("asks to zoom in instead of querying a view that is too large", async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
-    await user.click(screen.getByRole("button", { name: "show all of Portugal" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Choose a city or zoom in");
+    await user.click(await screen.findByRole("button", { name: "show all of Portugal" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Zoom in on the map");
     const fetchMock = vi.mocked(fetch);
     expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/v1/restaurants?"))).toBe(false);
   });
@@ -99,7 +138,7 @@ describe("App", () => {
   it("selecting a marker opens its details", async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
-    await user.click(screen.getByRole("button", { name: "show Porto centre" }));
+    await user.click(await screen.findByRole("button", { name: "show Porto centre" }));
     await user.click(screen.getByRole("button", { name: "click marker n2" }));
     expect(await screen.findByRole("heading", { name: "Tasca B" })).toBeInTheDocument();
   });
@@ -111,9 +150,17 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Tasca B" })).toBeInTheDocument();
   });
 
-  it("credits OpenStreetMap and GeoNames", () => {
+  it("returns to the landing page from the brand", async () => {
+    const user = userEvent.setup();
     renderWithQuery(<App />);
-    expect(screen.getByRole("link", { name: "OpenStreetMap contributors" })).toHaveAttribute(
+    await user.click(await screen.findByRole("button", { name: "FoodieAdvisor home" }));
+    expect(screen.getByRole("heading", { level: 1, name: "FoodieAdvisor" })).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
+
+  it("credits OpenStreetMap and GeoNames", async () => {
+    renderWithQuery(<App />);
+    expect(await screen.findByRole("link", { name: "OpenStreetMap contributors" })).toHaveAttribute(
       "href",
       "https://www.openstreetmap.org/copyright",
     );

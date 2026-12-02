@@ -14,12 +14,20 @@ export function readUrlState(search: string = window.location.search): UrlState 
   };
 }
 
-export function writeUrlState(state: UrlState): void {
+/**
+ * Mirror the view state in the URL. "push" adds a history entry (changing city, so the Back
+ * button returns to the previous city or the landing page); "replace" updates it in place
+ * (selecting restaurants should not fill the history).
+ */
+export function writeUrlState(state: UrlState, mode: "push" | "replace" = "replace"): void {
   const params = new URLSearchParams(window.location.search);
   if (state.cityId) params.set("city", String(state.cityId));
   else params.delete("city");
   if (state.restaurantId) params.set("restaurant", state.restaurantId);
   else params.delete("restaurant");
   const query = params.toString();
-  window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  const url = `${window.location.pathname}${query ? `?${query}` : ""}`;
+  if (url === `${window.location.pathname}${window.location.search}`) return;
+  if (mode === "push") window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
 }

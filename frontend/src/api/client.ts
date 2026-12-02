@@ -2,7 +2,6 @@ import type {
   Bounds,
   City,
   CityDetail,
-  Country,
   ListResponse,
   RestaurantDetail,
   RestaurantPage,
@@ -59,10 +58,6 @@ async function getJson<T>(path: string, params?: Record<string, QueryValue>, sig
     throw new ApiError(response.status, detail || `HTTP ${response.status}`);
   }
   return (await response.json()) as T;
-}
-
-export async function fetchCountries(signal?: AbortSignal): Promise<Country[]> {
-  return (await getJson<ListResponse<Country>>("/api/v1/countries", undefined, signal)).items;
 }
 
 export async function fetchCities(
