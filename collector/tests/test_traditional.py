@@ -1,4 +1,7 @@
+from pathlib import Path
+
 import pytest
+import yaml
 
 from foodie_collector.traditional import (
     TRADITIONAL_RULES,
@@ -34,3 +37,10 @@ def test_rule_accepts_accented_multi_word_and_non_latin_keywords():
 def test_every_rule_has_a_national_cuisine_and_name_keywords():
     for rule in TRADITIONAL_RULES.values():
         assert rule.national_cuisines and rule.name_keywords
+
+
+def test_dbt_offers_cities_of_exactly_the_countries_with_a_rule():
+    """mart.city_summary suggests uncollected cities only for countries the collector supports."""
+    project = Path(__file__).resolve().parents[2] / "transformations" / "dbt" / "dbt_project.yml"
+    codes = yaml.safe_load(project.read_text())["vars"]["traditional_country_codes"]
+    assert sorted(codes) == sorted(TRADITIONAL_RULES)

@@ -8,6 +8,11 @@ macro-paths: ["macros"]
 test-paths: ["tests"]
 clean-targets: ["target", "dbt_packages"]
 
+vars:
+  # Countries with a traditional-restaurant rule in collector/src/foodie_collector/traditional.py
+  # Their cities are offered in the city search even before their restaurants are collected.
+  traditional_country_codes: ["BR", "ES", "FR", "GR", "IT", "PT"]
+
 models:
   foodie_advisor:
     staging:
