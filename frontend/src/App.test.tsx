@@ -3,7 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import type { MapView } from "./components/RestaurantMap";
-import { mockApi, PORTO, PORTO_DETAIL, renderWithQuery, restaurant, restaurantDetail } from "./test/utils";
+import {
+  mockApi,
+  PORTO,
+  PORTO_DETAIL,
+  renderWithQuery,
+  restaurant,
+  restaurantDetail,
+  VIANA,
+  VIANA_DETAIL,
+} from "./test/utils";
 
 // Leaflet needs a real browser layout; replace the map with a stub that exposes its props.
 vi.mock("./components/RestaurantMap", () => ({
@@ -88,6 +97,23 @@ describe("landing page", () => {
     });
     expect(await screen.findByRole("heading", { level: 1, name: "FoodieAdvisor" })).toBeInTheDocument();
     expect(screen.queryByTestId("map")).not.toBeInTheDocument();
+  });
+
+  it("opens a city that is not collected yet and says it has no restaurants yet", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "/api/v1/cities": { items: [VIANA], attribution: "" },
+      "/api/v1/cities/2732773": VIANA_DETAIL,
+      "/api/v1/restaurants": { items: [], next_cursor: null, attribution: "" },
+    });
+    renderWithQuery(<App />);
+
+    await searchAndPick(user, "via", /Viana do Castelo, Portugal/);
+    expect(await screen.findByText("map city: Viana do Castelo")).toBeInTheDocument();
+    expect(window.location.search).toBe("?city=2732773");
+
+    await user.click(screen.getByRole("button", { name: "show Porto centre" }));
+    expect(await screen.findByText("No traditional restaurants collected for Viana do Castelo yet.")).toBeInTheDocument();
   });
 
   it("explains an unknown city from a shared link and cleans the URL", async () => {

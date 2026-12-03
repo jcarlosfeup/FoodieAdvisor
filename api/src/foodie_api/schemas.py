@@ -37,7 +37,8 @@ class BoundingBox(BaseModel):
 
 class CityDetail(City):
     population: int | None
-    restaurant_extent: BoundingBox
+    # Box around the city's restaurants; null while the city has none (not collected yet).
+    restaurant_extent: BoundingBox | None
 
 
 class RestaurantSummary(BaseModel):

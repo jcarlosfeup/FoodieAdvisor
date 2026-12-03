@@ -107,7 +107,7 @@ export function LocationPicker({ selectedCity, onSelectCity, variant = "compact"
             {searching && <li className="option-status">Searching…</li>}
             {settled && cities.isError && <li className="option-status">Could not load cities</li>}
             {settled && cities.isSuccess && options.length === 0 && (
-              <li className="option-status">No cities with restaurants</li>
+              <li className="option-status">No matching cities</li>
             )}
             {options.map((city, index) => (
               <li
@@ -121,7 +121,9 @@ export function LocationPicker({ selectedCity, onSelectCity, variant = "compact"
                 onClick={() => choose(city)}
               >
                 <span>{city.label}</span>
-                <span className="muted">{city.restaurant_count}</span>
+                <span className="muted">
+                  {city.restaurant_count > 0 ? city.restaurant_count : "not collected yet"}
+                </span>
               </li>
             ))}
           </ul>

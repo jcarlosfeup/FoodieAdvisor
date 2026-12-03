@@ -12,6 +12,7 @@ from foodie_api.schemas import BoundingBox, City, CityDetail, Country, Restauran
 from foodie_api.settings import ApiSettings
 
 PORTO_ID = 2735943
+VIANA_ID = 2732773  # a supported-country city with no restaurants collected yet
 
 
 def summary(index: int) -> RestaurantSummary:
@@ -57,6 +58,19 @@ class FakeRepository:
         ]
 
     def city(self, city_id):
+        if city_id == VIANA_ID:
+            return CityDetail(
+                city_id=VIANA_ID,
+                name="Viana do Castelo",
+                label="Viana do Castelo, Portugal",
+                country_code="PT",
+                country_name="Portugal",
+                latitude=41.69,
+                longitude=-8.83,
+                restaurant_count=0,
+                population=36148,
+                restaurant_extent=None,
+            )
         if city_id != PORTO_ID:
             return None
         extent = BoundingBox(min_latitude=41.1, min_longitude=-8.7, max_latitude=41.2, max_longitude=-8.5)
@@ -137,6 +151,11 @@ def test_cities_reject_invalid_parameters(client, params):
 def test_city_detail_and_404(client):
     assert client.get(f"/api/v1/cities/{PORTO_ID}").json()["restaurant_extent"]["max_latitude"] == 41.2
     assert client.get("/api/v1/cities/1").status_code == 404
+
+
+def test_city_not_collected_yet_has_no_extent(client):
+    city = client.get(f"/api/v1/cities/{VIANA_ID}").json()
+    assert (city["restaurant_count"], city["restaurant_extent"]) == (0, None)
 
 
 def test_restaurants_require_city_or_bounding_box(client):
@@ -238,3 +257,26 @@ def test_cors_allows_configured_origin_only_for_get():
         denied = test_client.get("/health/live", headers={"Origin": "http://evil.example"})
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert "access-control-allow-origin" not in denied.headers
+
+
+@pytest.mark.parametrize("reload", [False, True])
+def test_run_reloads_only_when_enabled(monkeypatch, reload):
+    import uvicorn
+
+    from foodie_api import main
+
+    calls = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: calls.append((app, kwargs)))
+    monkeypatch.setattr(main, "configure_logging", lambda: None)
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
+    monkeypatch.setenv("API_RELOAD", str(reload).lower())
+    monkeypatch.setattr(main, "ApiSettings", lambda: ApiSettings(_env_file=None))
+
+    main.run()
+
+    [(app, kwargs)] = calls
+    assert app == "foodie_api.main:app"
+    assert kwargs.get("reload", False) is reload
+    if reload:
+        assert any(path.endswith("foodie_api") for path in kwargs["reload_dirs"])
+        assert any(path.endswith("foodie_common") for path in kwargs["reload_dirs"])

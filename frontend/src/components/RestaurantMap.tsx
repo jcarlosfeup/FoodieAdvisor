@@ -11,11 +11,21 @@ const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const DETAIL_ZOOM = 16;
+/** Zoom for a city without restaurants yet: its centre, at town scale. */
+const CITY_CENTRE_ZOOM = 14;
 const CITY_FIT_OPTIONS: L.FitBoundsOptions = { padding: [24, 24], maxZoom: 15 };
 
-function cityBounds(city: CityDetail): L.LatLngBounds {
+/** The box around the city's restaurants, or null when it has none (not collected yet). */
+function cityBounds(city: CityDetail): L.LatLngBounds | null {
   const extent = city.restaurant_extent;
+  if (!extent) return null;
   return L.latLngBounds([extent.min_latitude, extent.min_longitude], [extent.max_latitude, extent.max_longitude]);
+}
+
+function showCity(map: L.Map, city: CityDetail): void {
+  const bounds = cityBounds(city);
+  if (bounds) map.fitBounds(bounds, CITY_FIT_OPTIONS);
+  else map.setView([city.latitude, city.longitude], CITY_CENTRE_ZOOM);
 }
 
 export interface MapView {
@@ -34,10 +44,16 @@ interface Props {
 }
 
 export function RestaurantMap({ restaurants, view, selected, city, onViewChange, onSelect }: Props) {
-  // The map opens already fitted to the city; FitCity handles later city changes.
-  const [initialBounds] = useState(() => cityBounds(city));
+  // The map opens already showing the city (its restaurants, or its centre when it has none);
+  // FitCity handles later city changes.
+  const [initialView] = useState(() => {
+    const bounds = cityBounds(city);
+    return bounds
+      ? { bounds, boundsOptions: CITY_FIT_OPTIONS }
+      : { center: L.latLng(city.latitude, city.longitude), zoom: CITY_CENTRE_ZOOM };
+  });
   return (
-    <MapContainer bounds={initialBounds} boundsOptions={CITY_FIT_OPTIONS} className="map" aria-label="Restaurant map">
+    <MapContainer {...initialView} className="map" aria-label="Restaurant map">
       <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
       <ViewWatcher onViewChange={onViewChange} />
       <FitCity city={city} />
@@ -88,12 +104,12 @@ function ViewWatcher({ onViewChange }: { onViewChange: (view: MapView) => void }
   return null;
 }
 
-/** Fits the map to the chosen city's restaurants whenever the city changes. */
+/** Shows the chosen city (fitted to its restaurants, or centred) whenever the city changes. */
 function FitCity({ city }: { city: CityDetail }) {
   const map = useMap();
   const cityId = city.city_id;
   useEffect(() => {
-    map.fitBounds(cityBounds(city), CITY_FIT_OPTIONS);
+    showCity(map, city);
     // Only refit when a different city is chosen, not on every re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cityId, map]);

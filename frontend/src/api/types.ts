@@ -27,7 +27,8 @@ export interface Bounds {
 
 export interface CityDetail extends City {
   population: number | null;
-  restaurant_extent: Bounds;
+  /** Box around the city's restaurants; null while the city has none (not collected yet). */
+  restaurant_extent: Bounds | null;
 }
 
 export interface RestaurantSummary {

@@ -29,7 +29,11 @@ def list_cities(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> CityList:
-    """Cities with restaurants, for the city selector and autocomplete."""
+    """Cities for the city search and autocomplete.
+
+    Cities with restaurants come first. Cities of supported countries that are not collected yet
+    are included with `restaurant_count` 0.
+    """
     return CityList(items=repository.cities(country, q.strip() if q else None, limit))
 
 

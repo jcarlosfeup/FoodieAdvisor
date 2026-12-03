@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from foodie_api.main import create_app
 from foodie_api.settings import ApiSettings
 
-from .conftest import LISBON, PORTO
+from .conftest import LISBON, PORTO, VIANA
 
 pytestmark = pytest.mark.integration
 
@@ -31,10 +31,33 @@ def test_countries_only_list_countries_with_restaurants(client):
     assert [(c["country_code"], c["city_count"], c["restaurant_count"]) for c in items] == [("PT", 2, 4)]
 
 
-@pytest.mark.parametrize("search", ["oporto", "PORT", "porto"])
-def test_city_search_matches_names_and_alternate_names(client, search):
-    labels = [c["label"] for c in client.get("/api/v1/cities", params={"q": search}).json()["items"]]
-    assert labels == ["Porto, Portugal"]  # Porto Alegre has no restaurants, so it is not offered
+def city_labels(client, **params):
+    return [c["label"] for c in client.get("/api/v1/cities", params=params).json()["items"]]
+
+
+@pytest.mark.parametrize("search", ["PORT", "porto"])
+def test_city_search_ranks_cities_with_restaurants_first(client, search):
+    # Porto Alegre has no restaurants yet but Brazil has a traditional rule, so it is offered.
+    # Foz do Douro (neighbourhood) and Portland (no rule for US) are never offered.
+    assert city_labels(client, q=search) == ["Porto, Portugal", "Porto Alegre, Brazil"]
+
+
+def test_city_search_matches_alternate_names(client):
+    assert city_labels(client, q="oporto") == ["Porto, Portugal"]
+
+
+def test_city_search_suggests_cities_not_collected_yet(client):
+    items = client.get("/api/v1/cities", params={"q": "via"}).json()["items"]
+    assert [(c["label"], c["restaurant_count"]) for c in items] == [("Viana do Castelo, Portugal", 0)]
+
+
+def test_city_list_without_search_puts_covered_countries_first(client):
+    assert city_labels(client) == [
+        "Porto, Portugal",
+        "Lisbon, Portugal",
+        "Viana do Castelo, Portugal",
+        "Porto Alegre, Brazil",
+    ]
 
 
 def test_city_search_escapes_like_wildcards(client):
@@ -45,6 +68,15 @@ def test_city_detail_includes_restaurant_extent(client):
     city = client.get(f"/api/v1/cities/{PORTO}").json()
     assert city["restaurant_count"] == 3
     assert city["restaurant_extent"]["max_latitude"] == pytest.approx(41.16)
+
+
+def test_city_not_collected_yet_has_no_extent(client):
+    city = client.get(f"/api/v1/cities/{VIANA}").json()
+    assert (city["name"], city["restaurant_count"], city["restaurant_extent"]) == (
+        "Viana do Castelo",
+        0,
+        None,
+    )
 
 
 def test_restaurants_by_city_exclude_unnamed_and_stale_rows(client):

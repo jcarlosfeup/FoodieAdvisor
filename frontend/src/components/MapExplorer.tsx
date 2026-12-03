@@ -81,6 +81,7 @@ export function MapExplorer({ city, selectedId, onSelectRestaurant, onSelectCity
         {selectedId && <RestaurantDetails restaurantId={selectedId} onClose={() => onSelectRestaurant(null)} />}
         <ViewStatus
           cityName={city?.name ?? null}
+          cityCollected={(city?.restaurant_count ?? 0) > 0}
           hasView={view !== null}
           tooLarge={tooLarge}
           loading={restaurants.isPending && !tooLarge}
@@ -132,6 +133,8 @@ export function MapExplorer({ city, selectedId, onSelectRestaurant, onSelectCity
 
 interface ViewStatusProps {
   cityName: string | null;
+  /** False for a city whose restaurants have not been collected yet. */
+  cityCollected: boolean;
   hasView: boolean;
   tooLarge: boolean;
   loading: boolean;
@@ -143,7 +146,7 @@ interface ViewStatusProps {
 }
 
 function ViewStatus(props: ViewStatusProps) {
-  const { cityName, hasView, tooLarge, loading, error, onRetry, total, shown, truncated } = props;
+  const { cityName, cityCollected, hasView, tooLarge, loading, error, onRetry, total, shown, truncated } = props;
   let message: ReactNode;
   if (!hasView) message = cityName ? `Loading ${cityName}…` : "Loading map…";
   else if (tooLarge) message = "Zoom in on the map to see restaurants.";
@@ -157,6 +160,8 @@ function ViewStatus(props: ViewStatusProps) {
       </>
     );
   else if (loading) message = "Loading restaurants…";
+  else if (total === 0 && !cityCollected && cityName)
+    message = `No traditional restaurants collected for ${cityName} yet.`;
   else if (total === 0) message = "No traditional restaurants in this area yet.";
   else
     message = (

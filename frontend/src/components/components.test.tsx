@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { LISBON, mockApi, PORTO, renderWithQuery, restaurant, restaurantDetail } from "../test/utils";
+import { LISBON, mockApi, PORTO, renderWithQuery, restaurant, restaurantDetail, VIANA } from "../test/utils";
 import { CuisineFilter } from "./CuisineFilter";
 import { LocationPicker } from "./LocationPicker";
 import { RestaurantDetails } from "./RestaurantDetails";
@@ -32,6 +32,20 @@ describe("LocationPicker", () => {
     expect(await screen.findByRole("option", { name: /Lisbon, Portugal/ })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Porto/ })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("q=lisboa"))).toBe(true);
+  });
+
+  it("labels cities whose restaurants are not collected yet, and still lets you pick them", async () => {
+    const user = userEvent.setup();
+    mockApi({ "/api/v1/cities": { items: [VIANA], attribution: "" } });
+    const onSelectCity = vi.fn();
+    renderWithQuery(<LocationPicker selectedCity={null} onSelectCity={onSelectCity} />);
+
+    await user.type(screen.getByRole("combobox", { name: "City" }), "via");
+    const option = await screen.findByRole("option", { name: /Viana do Castelo, Portugal/ });
+    expect(option).toHaveTextContent("not collected yet");
+
+    await user.click(option);
+    expect(onSelectCity).toHaveBeenCalledWith(VIANA);
   });
 
   it("selects with the keyboard", async () => {

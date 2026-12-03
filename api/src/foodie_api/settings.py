@@ -12,6 +12,9 @@ class ApiHttpSettings(BaseSettings):
 
     api_host: str = "127.0.0.1"
     api_port: int = 8000
+    # Local development only: restart the server when the API or foodie_common code changes.
+    # Keep it off in containers.
+    api_reload: bool = False
     # Browser origins allowed to call the API (the Vite dev server by default). JSON list in env.
     api_cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     api_default_limit: int = 100

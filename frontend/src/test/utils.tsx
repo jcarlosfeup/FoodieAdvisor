@@ -56,6 +56,19 @@ export const PORTO_DETAIL: CityDetail = {
   restaurant_extent: { min_latitude: 41.1, min_longitude: -8.68, max_latitude: 41.19, max_longitude: -8.55 },
 };
 
+/** A city of a supported country whose restaurants are not collected yet. */
+export const VIANA: City = {
+  ...PORTO,
+  city_id: 2732773,
+  name: "Viana do Castelo",
+  label: "Viana do Castelo, Portugal",
+  latitude: 41.6932,
+  longitude: -8.8329,
+  restaurant_count: 0,
+};
+
+export const VIANA_DETAIL: CityDetail = { ...VIANA, population: 36148, restaurant_extent: null };
+
 export function restaurant(id: string, name: string, cuisines: string[], address: string | null = null): RestaurantSummary {
   return { restaurant_id: id, name, city_id: PORTO.city_id, cuisines, address, latitude: 41.147, longitude: -8.61 };
 }

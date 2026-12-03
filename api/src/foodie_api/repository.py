@@ -34,6 +34,9 @@ _CITY_COLUMNS = """
     city_id, name, label, country_code, country_name, latitude, longitude, restaurant_count
 """
 
+# Cities with restaurants first, then cities of countries already covered, then the largest.
+_CITY_RANKING = "restaurant_count DESC, country_restaurant_count DESC, population DESC NULLS LAST, name"
+
 _RESTAURANT_SUMMARY_COLUMNS = """
     restaurant_id, name, city_id, cuisines, address, latitude, longitude
 """
@@ -72,9 +75,9 @@ class PostgresRepository:
             conditions.append("search_text LIKE :pattern ESCAPE '\\'")
             params["pattern"] = f"%{_escape_like(search.lower())}%"
             params["prefix"] = f"{_escape_like(search.lower())}%"
-            order = "(lower(name) LIKE :prefix ESCAPE '\\') DESC, restaurant_count DESC, name"
+            order = f"(lower(name) LIKE :prefix ESCAPE '\\') DESC, {_CITY_RANKING}"
         else:
-            order = "restaurant_count DESC, name"
+            order = _CITY_RANKING
         sql = f"""
             SELECT {_CITY_COLUMNS}
             FROM mart.city_summary
@@ -105,7 +108,9 @@ class PostgresRepository:
         if row is None:
             return None
         data = dict(row)
-        extent = BoundingBox(**{key: data.pop(key) for key in BoundingBox.model_fields})
+        corners = {key: data.pop(key) for key in BoundingBox.model_fields}
+        # Cities not collected yet have no restaurants and therefore no extent.
+        extent = BoundingBox(**corners) if corners["min_latitude"] is not None else None
         return CityDetail(**data, restaurant_extent=extent)
 
     def restaurants(self, query: RestaurantQuery) -> list[RestaurantSummary]:

@@ -18,6 +18,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DBT_DIR = REPO_ROOT / "transformations" / "dbt"
 
 PORTO, LISBON, PORTO_ALEGRE = 2735943, 2267057, 3452925
+# No restaurants: Viana is offered in the search, Foz do Douro (a Porto neighbourhood, PPLX)
+# and Portland (US has no traditional rule) are not.
+VIANA, FOZ_DO_DOURO, PORTLAND = 2732773, 2738707, 5746545
 TRADITIONAL_RULE = {"cuisines": ["portuguese", "regional", "local"], "name_keywords": ["tasca"]}
 
 RAW_SQL = """
@@ -46,6 +49,12 @@ VALUES
   (:lisbon, 'Lisbon', 'Lisbon', 'Lisboa,Lisbonne', 38.72509, -9.1498, 'PPLC', 'PT', 517802, 'h',
    '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000003'),
   (:porto_alegre, 'Porto Alegre', 'Porto Alegre', '', -30.03283, -51.23019, 'PPLA', 'BR', 1488252, 'h',
+   '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000003'),
+  (:viana, 'Viana do Castelo', 'Viana do Castelo', '', 41.69323, -8.83287, 'PPLA', 'PT', 36148, 'h',
+   '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000003'),
+  (:foz_do_douro, 'Foz do Douro', 'Foz do Douro', '', 41.15, -8.67, 'PPLX', 'PT', 10997, 'h',
+   '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000003'),
+  (:portland, 'Portland', 'Portland', '', 45.52345, -122.67621, 'PPLA2', 'US', 652503, 'h',
    '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000003');
 
 INSERT INTO raw.osm_restaurants
@@ -99,6 +108,9 @@ def mart_database_url():
                 "porto": PORTO,
                 "lisbon": LISBON,
                 "porto_alegre": PORTO_ALEGRE,
+                "viana": VIANA,
+                "foz_do_douro": FOZ_DO_DOURO,
+                "portland": PORTLAND,
                 "porto_params": _run_params(PORTO, 41.14961, -8.61099),
                 "lisbon_params": _run_params(LISBON, 38.72509, -9.1498),
             }

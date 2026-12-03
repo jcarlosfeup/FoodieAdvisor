@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -52,6 +53,17 @@ app = create_app()
 def run() -> None:
     import uvicorn
 
+    import foodie_common
+
     configure_logging()
     settings = ApiSettings()
-    uvicorn.run("foodie_api.main:app", host=settings.api_host, port=settings.api_port, log_config=None)
+    options = {}
+    if settings.api_reload:
+        # Watch only our own source, not the virtualenv or data directories.
+        options = {
+            "reload": True,
+            "reload_dirs": [str(Path(__file__).parent), str(Path(foodie_common.__file__).parent)],
+        }
+    uvicorn.run(
+        "foodie_api.main:app", host=settings.api_host, port=settings.api_port, log_config=None, **options
+    )
