@@ -6,6 +6,7 @@ import { CuisineFilter } from "./CuisineFilter";
 import { LocationPicker } from "./LocationPicker";
 import { RestaurantDetails } from "./RestaurantDetails";
 import { RestaurantList } from "./RestaurantList";
+import { RestaurantPopup } from "./RestaurantPopup";
 
 describe("LocationPicker", () => {
   function setup(onSelectCity = vi.fn()) {
@@ -204,3 +205,33 @@ describe("RestaurantDetails", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("could not be loaded");
   });
 });
+
+describe("RestaurantPopup", () => {
+  it("shows the restaurant at once, adds city and hours, and links to Google Maps", async () => {
+    const tasca = restaurant("n7", "Tasca do Cais", ["portuguese", "seafood"], "Cais de Gaia 12, Vila Nova de Gaia");
+    mockApi({
+      "/api/v1/restaurants/n7": restaurantDetail(tasca, { city_name: "Vila Nova de Gaia", opening_hours: "Mo-Su 12:00-23:00" }),
+    });
+    renderWithQuery(<RestaurantPopup restaurant={tasca} />);
+
+    expect(screen.getByRole("heading", { name: "Tasca do Cais" })).toBeInTheDocument();
+    expect(screen.getByText("Cais de Gaia 12, Vila Nova de Gaia")).toBeInTheDocument();
+    expect(await screen.findByText("Mo-Su 12:00-23:00")).toBeInTheDocument();
+    expect(screen.getByText("Portuguese · Seafood · Vila Nova de Gaia")).toBeInTheDocument();
+
+    const link = screen.getByRole("link", { name: "Open in Google Maps" });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/search/?api=1&query=Tasca%20do%20Cais%2C%20Cais%20de%20Gaia%2012%2C%20Vila%20Nova%20de%20Gaia",
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("calls untagged restaurants traditional", () => {
+    mockApi({});
+    renderWithQuery(<RestaurantPopup restaurant={restaurant("n8", "Adega", [])} />);
+    expect(screen.getByText("Traditional")).toBeInTheDocument();
+  });
+});
+

@@ -1,14 +1,21 @@
 :root {
-  --bg: #fbf8f4;
+  /* Neutral slate greys with white surfaces and one blue accent (also the map pins). */
+  --bg: #f8fafc;
   --surface: #ffffff;
-  --surface-2: #f3eee7;
-  --text: #1f1a17;
-  --muted: #6b625b;
-  --border: #e4dcd2;
-  --accent: #c2410c;
-  --accent-strong: #b4232a;
+  --surface-2: #f1f5f9;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --accent-text: #1d4ed8;
   --accent-contrast: #ffffff;
-  --focus: #2563eb;
+  --focus: #3b82f6;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  /* Pins stay the same in both themes: the map tiles are light either way. */
+  --pin: #2563eb;
+  --pin-selected: #1e3a8a;
   --radius: 10px;
   --sidebar-width: 380px;
   color-scheme: light;
@@ -24,16 +31,19 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #171412;
-    --surface: #211d1a;
-    --surface-2: #2b2622;
-    --text: #f2ede8;
-    --muted: #b3a89e;
-    --border: #3a332d;
-    --accent: #f97316;
-    --accent-strong: #f87171;
-    --accent-contrast: #1a1210;
+    --bg: #0b1120;
+    --surface: #0f172a;
+    --surface-2: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #1e293b;
+    --accent: #2563eb;
+    --accent-strong: #1d4ed8;
+    --accent-soft: rgb(37 99 235 / 0.16);
+    --accent-text: #60a5fa;
+    --accent-contrast: #ffffff;
     --focus: #60a5fa;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
     color-scheme: dark;
   }
 }
@@ -48,7 +58,7 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 :focus-visible {
@@ -74,16 +84,16 @@ a {
 
 /* Landing page: brand and search centred over a full-screen photo. */
 .landing {
-  --landing-text: #f7f1ea;
+  --landing-text: #f8fafc;
   position: relative;
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 24px 16px 64px;
   color: var(--landing-text);
-  background-color: #1c1b1a;
+  background-color: #0f172a;
   background-image:
-    radial-gradient(ellipse at center, rgb(10 9 8 / 0.25) 0%, rgb(10 9 8 / 0.7) 100%),
+    radial-gradient(ellipse at center, rgb(15 23 42 / 0.25) 0%, rgb(15 23 42 / 0.72) 100%),
     url("./assets/landing-plate-1920.webp");
   background-size: cover;
   background-position: center;
@@ -92,7 +102,7 @@ a {
 @media (max-width: 760px) {
   .landing {
     background-image:
-      radial-gradient(ellipse at center, rgb(10 9 8 / 0.3) 0%, rgb(10 9 8 / 0.75) 100%),
+      radial-gradient(ellipse at center, rgb(15 23 42 / 0.3) 0%, rgb(15 23 42 / 0.76) 100%),
       url("./assets/landing-plate-1000.webp");
   }
 }
@@ -114,7 +124,7 @@ a {
 }
 
 .brand-tagline {
-  /* Flex keeps the gold rules beside the text even when it wraps on small screens. */
+  /* Flex keeps the rules beside the text even when it wraps on small screens. */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,7 +133,7 @@ a {
   font-size: clamp(0.72rem, 2.2vw, 0.95rem);
   letter-spacing: clamp(0.12em, 0.6vw, 0.22em);
   text-transform: uppercase;
-  color: rgb(247 241 234 / 0.82);
+  color: rgb(248 250 252 / 0.82);
 }
 
 .brand-tagline::before,
@@ -131,14 +141,14 @@ a {
   content: "";
   flex: 0 0 28px;
   height: 1px;
-  background: #c9a45c;
+  background: rgb(248 250 252 / 0.5);
 }
 
 .landing-notice {
   margin: -16px 0 16px;
   padding: 8px 12px;
   border-radius: var(--radius);
-  background: rgb(180 35 42 / 0.85);
+  background: rgb(220 38 38 / 0.9);
   font-size: 0.9rem;
 }
 
@@ -149,7 +159,7 @@ a {
   right: 16px;
   text-align: center;
   font-size: 0.7rem;
-  color: rgb(247 241 234 / 0.55);
+  color: rgb(248 250 252 / 0.6);
 }
 
 .landing-credits a {
@@ -219,7 +229,7 @@ a {
   flex-direction: column;
   gap: 16px;
   border-right: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--bg);
 }
 
 .map-area {
@@ -297,6 +307,11 @@ a {
   .explorer {
     animation: none;
   }
+
+  .restaurant-pin .pin-svg,
+  .cluster-icon {
+    transition: none;
+  }
 }
 
 /* City search */
@@ -320,39 +335,39 @@ a {
   font-size: 1.1rem;
   border-radius: 999px;
   border: 1px solid rgb(255 255 255 / 0.35);
-  background: rgb(255 255 255 / 0.92);
-  color: #1f1a17;
+  background: rgb(255 255 255 / 0.96);
+  color: #0f172a;
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
 }
 
 .location-picker.hero input::placeholder {
-  color: #7a6f66;
+  color: #64748b;
 }
 
 .location-picker.hero input:focus-visible {
-  outline: 2px solid #c9a45c;
+  outline: 2px solid #93c5fd;
   outline-offset: 3px;
 }
 
 .location-picker.hero .options {
   text-align: left;
   border-radius: 16px;
-  background: #fffdfa;
+  background: #ffffff;
   border-color: transparent;
 }
 
 .location-picker.hero .option,
 .location-picker.hero .option-status {
-  color: #1f1a17;
+  color: #0f172a;
 }
 
 .location-picker.hero .option.active,
 .location-picker.hero .option:hover {
-  background: #f3eee7;
+  background: #f1f5f9;
 }
 
 .location-picker.hero .muted {
-  color: #6b625b;
+  color: #64748b;
 }
 
 .combobox {
@@ -429,9 +444,13 @@ a {
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--accent);
 }
 
 .chip[aria-pressed="true"] {
@@ -451,7 +470,7 @@ a {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -476,9 +495,13 @@ a {
   padding: 10px 12px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
+  box-shadow: var(--shadow);
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .restaurant-card:hover {
@@ -486,8 +509,9 @@ a {
 }
 
 .restaurant-card.selected {
-  border-color: var(--accent-strong);
-  box-shadow: inset 3px 0 0 var(--accent-strong);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .restaurant-name {
@@ -496,7 +520,7 @@ a {
 
 .restaurant-cuisines {
   font-size: 0.85rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .restaurant-address {
@@ -509,7 +533,8 @@ a {
   padding: 14px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  background: var(--surface-2);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .restaurant-details h2 {
@@ -577,6 +602,15 @@ a {
   color: var(--accent-contrast);
 }
 
+.button:hover {
+  border-color: var(--accent);
+}
+
+.button.primary:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
 .attribution-note {
   margin: 10px 0 0;
   font-size: 0.7rem;
@@ -597,15 +631,137 @@ a {
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
 
+/* Clusters: a solid count bubble with a soft halo in the pin colour. */
 .cluster-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgb(194 65 12 / 0.85);
-  border: 3px solid rgb(255 255 255 / 0.9);
+  background: var(--pin);
+  border: 2px solid #fff;
   color: #fff;
   font-weight: 700;
   font-size: 0.85rem;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--pin) 25%, transparent),
+    0 3px 8px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s ease;
+}
+
+.cluster-icon:hover {
+  transform: scale(1.06);
+}
+
+/* Restaurant pins (SVG in a Leaflet divIcon). Leaflet positions the icon element with a transform,
+   so hover/selection effects transform the inner SVG instead. */
+.restaurant-pin {
+  cursor: pointer;
+}
+
+.restaurant-pin .pin-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  transition: transform 0.15s ease;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+}
+
+.restaurant-pin .pin-body {
+  fill: var(--pin);
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+
+.restaurant-pin .pin-glyph {
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+
+.restaurant-pin:hover .pin-svg {
+  transform: scale(1.15) translateY(-1px);
+}
+
+.restaurant-pin:focus {
+  outline: none;
+}
+
+.restaurant-pin:focus-visible .pin-body {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+
+.restaurant-pin.selected .pin-body {
+  fill: var(--pin-selected);
+}
+
+.restaurant-pin.selected .pin-svg {
+  filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.4));
+}
+
+/* The selected pin's name label gives way to its card while the card is open. (visibility, not
+   display: Leaflet measures the label to place it above the pin, which fails at display: none.) */
+.leaflet-container:has(.restaurant-popup) .selected-pin-label {
+  visibility: hidden;
+}
+
+/* The card opened from a pin. */
+.restaurant-popup .leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+}
+
+.restaurant-popup .leaflet-popup-tip {
+  background: var(--surface);
+}
+
+.restaurant-popup .leaflet-popup-content {
+  margin: 14px 16px 16px;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.restaurant-popup a.leaflet-popup-close-button {
+  top: 6px;
+  right: 6px;
+  color: var(--muted);
+}
+
+.pin-card-title {
+  margin: 0 18px 2px 0;
+  font-family: "Playfair Display Variable", Georgia, "Times New Roman", serif;
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+.restaurant-popup .leaflet-popup-content p {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+}
+
+.restaurant-popup .leaflet-popup-content .pin-card-meta {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.pin-card-label {
+  color: var(--muted);
+}
+
+.restaurant-popup a.pin-card-link {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.restaurant-popup a.pin-card-link:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
 }

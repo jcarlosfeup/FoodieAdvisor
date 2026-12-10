@@ -3,7 +3,7 @@ import { restaurant } from "../test/utils";
 import { buildClusterIndex, visibleFeatures } from "./clusters";
 import { countCuisines, filterByCuisines, formatCuisine } from "./cuisine";
 import { containsPoint, isViewTooLarge, snapBounds } from "./geo";
-import { directionsUrl, phoneHref, safeWebsite } from "./links";
+import { directionsUrl, googleMapsUrl, phoneHref, safeWebsite } from "./links";
 import { readUrlState, writeUrlState } from "./urlState";
 
 describe("geo", () => {
@@ -67,6 +67,19 @@ describe("cuisine", () => {
 });
 
 describe("links", () => {
+  it("searches Google Maps for the restaurant by name and address, city, or coordinates", () => {
+    const place = { name: "Tasca do Chico", address: "Rua do Diário de Notícias 39, Lisboa", latitude: 38.71, longitude: -9.14 };
+    expect(googleMapsUrl(place)).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Tasca%20do%20Chico%2C%20Rua%20do%20Di%C3%A1rio%20de%20Not%C3%ADcias%2039%2C%20Lisboa",
+    );
+    expect(googleMapsUrl({ ...place, address: null, cityName: "Lisbon" })).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Tasca%20do%20Chico%2C%20Lisbon",
+    );
+    expect(googleMapsUrl({ ...place, address: null })).toBe(
+      "https://www.google.com/maps/search/?api=1&query=38.71%2C-9.14",
+    );
+  });
+
   it("builds a directions link from coordinates", () => {
     expect(directionsUrl(41.1, -8.6)).toBe("https://www.google.com/maps/dir/?api=1&destination=41.1,-8.6");
   });
