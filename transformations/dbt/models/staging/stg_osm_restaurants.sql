@@ -40,5 +40,6 @@ select
     tags,
     _first_loaded_at as first_loaded_at,
     _loaded_at as loaded_at,
-    _last_seen_at as last_seen_at
+    _last_seen_at as last_seen_at,
+    _last_seen_run_id as last_seen_run_id
 from source

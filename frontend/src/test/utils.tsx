@@ -38,6 +38,7 @@ export const PORTO: City = {
   latitude: 41.1485,
   longitude: -8.611,
   restaurant_count: 214,
+  collected: true,
 };
 
 export const LISBON: City = {
@@ -56,7 +57,7 @@ export const PORTO_DETAIL: CityDetail = {
   restaurant_extent: { min_latitude: 41.1, min_longitude: -8.68, max_latitude: 41.19, max_longitude: -8.55 },
 };
 
-/** A city of a supported country whose restaurants are not collected yet. */
+/** A city in a country whose restaurants are not collected yet. */
 export const VIANA: City = {
   ...PORTO,
   city_id: 2732773,
@@ -65,7 +66,21 @@ export const VIANA: City = {
   latitude: 41.6932,
   longitude: -8.8329,
   restaurant_count: 0,
+  collected: false,
 };
+
+/** A collected municipality city that has no traditional restaurants. */
+export const MONCAO: City = {
+  ...PORTO,
+  city_id: 2737000,
+  name: "Monção",
+  label: "Monção, Portugal",
+  latitude: 42.0786,
+  longitude: -8.4813,
+  restaurant_count: 0,
+};
+
+export const MONCAO_DETAIL: CityDetail = { ...MONCAO, population: 2379, restaurant_extent: null };
 
 export const VIANA_DETAIL: CityDetail = { ...VIANA, population: 36148, restaurant_extent: null };
 

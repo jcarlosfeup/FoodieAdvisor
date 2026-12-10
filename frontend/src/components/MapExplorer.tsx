@@ -81,7 +81,7 @@ export function MapExplorer({ city, selectedId, onSelectRestaurant, onSelectCity
         {selectedId && <RestaurantDetails restaurantId={selectedId} onClose={() => onSelectRestaurant(null)} />}
         <ViewStatus
           cityName={city?.name ?? null}
-          cityCollected={(city?.restaurant_count ?? 0) > 0}
+          cityCollected={city?.collected ?? true}
           hasView={view !== null}
           tooLarge={tooLarge}
           loading={restaurants.isPending && !tooLarge}
@@ -133,7 +133,7 @@ export function MapExplorer({ city, selectedId, onSelectRestaurant, onSelectCity
 
 interface ViewStatusProps {
   cityName: string | null;
-  /** False for a city whose restaurants have not been collected yet. */
+  /** False for a city whose country's restaurants have not been collected yet. */
   cityCollected: boolean;
   hasView: boolean;
   tooLarge: boolean;

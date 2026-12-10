@@ -24,7 +24,7 @@ def pg_engine(pg_engine_session):
     with pg_engine_session.begin() as connection:
         connection.execute(
             text("""
-                TRUNCATE raw.osm_restaurants, raw.geonames_cities, raw.geonames_countries,
+                TRUNCATE raw.osm_restaurants, raw.osm_boundaries, raw.geonames_cities, raw.geonames_countries,
                          raw.rejected_records, raw.ingestion_runs
             """)
         )

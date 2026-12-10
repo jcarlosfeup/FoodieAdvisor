@@ -54,6 +54,7 @@ class FakeRepository:
                 latitude=41.15,
                 longitude=-8.61,
                 restaurant_count=5,
+                collected=True,
             )
         ]
 
@@ -68,6 +69,7 @@ class FakeRepository:
                 latitude=41.69,
                 longitude=-8.83,
                 restaurant_count=0,
+                collected=False,
                 population=36148,
                 restaurant_extent=None,
             )
@@ -155,7 +157,7 @@ def test_city_detail_and_404(client):
 
 def test_city_not_collected_yet_has_no_extent(client):
     city = client.get(f"/api/v1/cities/{VIANA_ID}").json()
-    assert (city["restaurant_count"], city["restaurant_extent"]) == (0, None)
+    assert (city["restaurant_count"], city["collected"], city["restaurant_extent"]) == (0, False, None)
 
 
 def test_restaurants_require_city_or_bounding_box(client):

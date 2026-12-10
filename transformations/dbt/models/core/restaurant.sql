@@ -13,6 +13,8 @@ select
     osm_id,
     name,
     city_id,
+    municipality_id,
+    city_assignment,
     round(distance_to_city_centre_m::numeric, 1) as distance_to_city_centre_m,
     coalesce(string_to_array(cuisine_list, ';'), '{}'::text[]) as cuisines,
     street,

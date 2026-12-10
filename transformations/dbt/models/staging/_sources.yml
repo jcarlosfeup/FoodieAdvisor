@@ -14,7 +14,9 @@ sources:
           freshness:
             warn_after: { count: 14, period: day }
             error_after: { count: 45, period: day }
+      - name: osm_boundaries
+        description: Municipality boundary relations from Overpass, with member geometry (© OpenStreetMap contributors, ODbL).
       - name: geonames_cities
-        description: GeoNames cities5000 (© GeoNames, CC BY 4.0).
+        description: GeoNames cities1000, places with 1000+ inhabitants (© GeoNames, CC BY 4.0).
       - name: geonames_countries
         description: GeoNames countryInfo.txt (© GeoNames, CC BY 4.0).

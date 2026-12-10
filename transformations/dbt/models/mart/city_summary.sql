@@ -4,9 +4,11 @@
 ) }}
 
 -- Cities offered in the city search and autocomplete:
---   * every city with restaurants
---   * the not-yet-collected cities of countries with a traditional-restaurant rule
---     (restaurant_count = 0, no extent)
+--   * every city with restaurants;
+--   * in collected countries (a country-wide restaurant run exists): the main city of every
+--     municipality, also when it has no traditional restaurants (is_collected, restaurant_count 0);
+--   * in supported countries not collected yet: every GeoNames place except neighbourhoods and
+--     historical/abandoned places (is_collected false, restaurant_count 0, no extent).
 -- The extent columns let the map fit all restaurants of a city.
 with restaurant_stats as (
     select
@@ -18,6 +20,28 @@ with restaurant_stats as (
         max(longitude) as max_longitude
     from {{ ref('restaurant') }}
     group by city_id
+),
+
+collected_countries as (
+    select distinct country_code
+    from {{ ref('stg_osm_country_runs') }}
+    where dataset = 'restaurants'
+),
+
+municipality_cities as (
+    select distinct main_city_id as city_id
+    from {{ ref('municipality') }}
+    where main_city_id is not null
+),
+
+candidates as (
+    select
+        city.*,
+        collected_countries.country_code is not null as is_collected,
+        municipality_cities.city_id is not null as is_municipality_city
+    from {{ ref('city') }} as city
+    left join collected_countries using (country_code)
+    left join municipality_cities using (city_id)
 )
 
 select
@@ -32,6 +56,7 @@ select
     city.population,
     city.latitude,
     city.longitude,
+    city.is_collected,
     coalesce(stats.restaurant_count, 0) as restaurant_count,
     -- Restaurants in the whole country: ranks cities of countries already covered first.
     coalesce(sum(stats.restaurant_count) over (partition by city.country_code), 0) as country_restaurant_count,
@@ -39,11 +64,13 @@ select
     stats.max_latitude,
     stats.min_longitude,
     stats.max_longitude
-from {{ ref('city') }} as city
+from candidates as city
 left join restaurant_stats as stats using (city_id)
 left join {{ ref('country') }} as country using (country_code)
 where stats.city_id is not null
+    or (city.is_collected and city.is_municipality_city)
     or (
-        city.country_code in ('{{ var("traditional_country_codes") | join("', '") }}')
-        and coalesce(city.feature_code, '') not in ('PPLX', 'PPLH', 'PPLQ', 'PPLW', 'PPLCH')
+        not city.is_collected
+        and city.country_code in ('{{ var("traditional_country_codes") | join("', '") }}')
+        and coalesce(city.feature_code, '') not in ('{{ var("non_city_feature_codes") | join("', '") }}')
     )

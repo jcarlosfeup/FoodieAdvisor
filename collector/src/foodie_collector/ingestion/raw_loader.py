@@ -57,6 +57,13 @@ OSM_RESTAURANTS = RawTable(
     json_columns=frozenset({"tags"}),
 )
 
+OSM_BOUNDARIES = RawTable(
+    name="osm_boundaries",
+    key=("osm_id",),
+    columns=("country_code", "admin_level", "tags", "members"),
+    json_columns=frozenset({"tags", "members"}),
+)
+
 GEONAMES_CITIES = RawTable(
     name="geonames_cities",
     key=("geonameid",),

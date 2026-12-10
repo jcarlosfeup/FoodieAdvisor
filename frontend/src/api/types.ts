@@ -16,6 +16,8 @@ export interface City {
   latitude: number;
   longitude: number;
   restaurant_count: number;
+  /** False while the city's country has not been collected yet (restaurant_count is then 0). */
+  collected: boolean;
 }
 
 export interface Bounds {

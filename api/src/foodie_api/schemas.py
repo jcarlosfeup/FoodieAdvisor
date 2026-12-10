@@ -26,6 +26,8 @@ class City(BaseModel):
     latitude: float
     longitude: float
     restaurant_count: int
+    # False while the city's country has not been collected yet (then restaurant_count is 0).
+    collected: bool
 
 
 class BoundingBox(BaseModel):

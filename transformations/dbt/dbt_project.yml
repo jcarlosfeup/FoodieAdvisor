@@ -12,6 +12,9 @@ vars:
   # Countries with a traditional-restaurant rule in collector/src/foodie_collector/traditional.py
   # Their cities are offered in the city search even before their restaurants are collected.
   traditional_country_codes: ["BR", "ES", "FR", "GR", "IT", "PT"]
+  # GeoNames feature codes that are never a city of their own: neighbourhoods (PPLX) and
+  # historical, abandoned or destroyed places.
+  non_city_feature_codes: ["PPLX", "PPLH", "PPLQ", "PPLW", "PPLCH"]
 
 models:
   foodie_advisor:

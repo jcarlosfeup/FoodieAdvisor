@@ -31,12 +31,14 @@ class CollectorSettings(DatabaseSettings):
     data_dir: Path = Path("data")
 
     overpass_url: str = "https://overpass-api.de/api/interpreter"
-    overpass_query_timeout_seconds: int = 90
+    # Country-wide queries: allow Overpass several minutes and up to 512 MiB (its default).
+    overpass_query_timeout_seconds: int = 300
+    overpass_max_size_bytes: int = 536_870_912
     overpass_request_delay_seconds: float = 5.0
-    default_radius_km: float = 5.0
 
     geonames_base_url: str = "https://download.geonames.org/export/dump"
-    geonames_cities_file: str = "cities5000"
+    # Places with 1000+ inhabitants, so small towns get their own city.
+    geonames_cities_file: str = "cities1000"
 
     http_user_agent: str = "FoodieAdvisor-collector/0.1"
     http_timeout_seconds: float = 60.0

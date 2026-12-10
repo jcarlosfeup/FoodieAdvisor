@@ -31,8 +31,9 @@ def list_cities(
 ) -> CityList:
     """Cities for the city search and autocomplete.
 
-    Cities with restaurants come first. Cities of supported countries that are not collected yet
-    are included with `restaurant_count` 0.
+    Cities with restaurants come first. In collected countries every municipality's main city is
+    offered; in supported countries not collected yet, their places are offered with
+    `collected` false and `restaurant_count` 0.
     """
     return CityList(items=repository.cities(country, q.strip() if q else None, limit))
 

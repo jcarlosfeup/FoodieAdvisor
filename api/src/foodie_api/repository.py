@@ -31,7 +31,8 @@ def _escape_like(value: str) -> str:
 
 
 _CITY_COLUMNS = """
-    city_id, name, label, country_code, country_name, latitude, longitude, restaurant_count
+    city_id, name, label, country_code, country_name, latitude, longitude, restaurant_count,
+    is_collected AS collected
 """
 
 # Cities with restaurants first, then cities of countries already covered, then the largest.

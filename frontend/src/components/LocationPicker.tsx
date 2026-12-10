@@ -121,9 +121,7 @@ export function LocationPicker({ selectedCity, onSelectCity, variant = "compact"
                 onClick={() => choose(city)}
               >
                 <span>{city.label}</span>
-                <span className="muted">
-                  {city.restaurant_count > 0 ? city.restaurant_count : "not collected yet"}
-                </span>
+                <span className="muted">{cityCountLabel(city)}</span>
               </li>
             ))}
           </ul>
@@ -131,4 +129,9 @@ export function LocationPicker({ selectedCity, onSelectCity, variant = "compact"
       </div>
     </div>
   );
+}
+
+function cityCountLabel(city: City): string | number {
+  if (city.restaurant_count > 0) return city.restaurant_count;
+  return city.collected ? "no restaurants" : "not collected yet";
 }

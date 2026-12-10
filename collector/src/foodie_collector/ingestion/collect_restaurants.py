@@ -1,13 +1,11 @@
-"""Load traditional OpenStreetMap restaurants around a GeoNames city into raw.osm_restaurants."""
+"""Load a country's traditional OpenStreetMap restaurants into raw.osm_restaurants."""
 
-from dataclasses import asdict
 from typing import Protocol
 
 from sqlalchemy import Engine
 
 from foodie_collector.ingestion.raw_loader import OSM_RESTAURANTS, deduplicate, load_records
 from foodie_collector.ingestion.runs import RunStats, record_rejections, tracked_run
-from foodie_collector.models import BoundingBox, CityTarget
 from foodie_collector.sources.openstreetmap import parse_elements
 from foodie_collector.traditional import TraditionalRule, traditional_rule
 
@@ -15,22 +13,20 @@ SOURCE = "osm_overpass"
 
 
 class RestaurantSource(Protocol):
-    def fetch_restaurants(self, bbox: BoundingBox, rule: TraditionalRule) -> list[dict]: ...
+    def fetch_restaurants(self, country_code: str, rule: TraditionalRule) -> list[dict]: ...
 
 
-def collect_restaurants(
-    engine: Engine, source: RestaurantSource, city: CityTarget, radius_km: float
-) -> RunStats:
-    rule = traditional_rule(city.country_code)  # fails before a run is recorded
-    bbox = BoundingBox.around(city.latitude, city.longitude, radius_km)
+def collect_restaurants(engine: Engine, source: RestaurantSource, country_code: str) -> RunStats:
+    """One country-wide run. dbt treats the restaurants this run saw as the country's current set."""
+    country_code = country_code.upper()
+    rule = traditional_rule(country_code)  # fails before a run is recorded
     parameters = {
-        "geonameid": city.geonameid,
-        "radius_km": radius_km,
-        "bbox": asdict(bbox),
+        "scope": "country",
+        "country_code": country_code,
         "traditional_rule": rule.as_parameters(),
     }
-    with tracked_run(engine, SOURCE, city.label, parameters) as stats:
-        elements = source.fetch_restaurants(bbox, rule)
+    with tracked_run(engine, SOURCE, country_code, parameters) as stats:
+        elements = source.fetch_restaurants(country_code, rule)
         parsed = parse_elements(elements)
         records, duplicates = deduplicate(OSM_RESTAURANTS, parsed.records)
         with engine.begin() as connection:

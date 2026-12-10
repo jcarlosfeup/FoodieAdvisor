@@ -10,6 +10,8 @@ import {
   renderWithQuery,
   restaurant,
   restaurantDetail,
+  MONCAO,
+  MONCAO_DETAIL,
   VIANA,
   VIANA_DETAIL,
 } from "./test/utils";
@@ -114,6 +116,20 @@ describe("landing page", () => {
 
     await user.click(screen.getByRole("button", { name: "show Porto centre" }));
     expect(await screen.findByText("No traditional restaurants collected for Viana do Castelo yet.")).toBeInTheDocument();
+  });
+
+  it("does not call a collected city without restaurants 'not collected'", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "/api/v1/cities": { items: [MONCAO], attribution: "" },
+      "/api/v1/cities/2737000": MONCAO_DETAIL,
+      "/api/v1/restaurants": { items: [], next_cursor: null, attribution: "" },
+    });
+    renderWithQuery(<App />);
+
+    await searchAndPick(user, "mon", /Monção, Portugal/);
+    await user.click(await screen.findByRole("button", { name: "show Porto centre" }));
+    expect(await screen.findByText("No traditional restaurants in this area yet.")).toBeInTheDocument();
   });
 
   it("explains an unknown city from a shared link and cleans the URL", async () => {

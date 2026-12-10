@@ -24,8 +24,9 @@ models:
 
   - name: city_summary
     description: >
-      Cities offered in the city search: every city with restaurants, plus the not-yet-collected
-      cities of countries with a traditional-restaurant rule (restaurant_count 0, no extent).
+      Cities offered in the city search: every city with restaurants; in collected countries the main
+      city of every municipality; in supported countries not collected yet, their GeoNames places
+      (is_collected false, restaurant_count 0, no extent).
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -33,6 +34,9 @@ models:
     columns:
       - name: city_id
         data_tests: [unique, not_null]
+      - name: is_collected
+        description: The city's country has a country-wide restaurant run.
+        data_tests: [not_null]
       - name: restaurant_count
         data_tests:
           - not_null

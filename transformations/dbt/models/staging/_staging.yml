@@ -30,17 +30,31 @@ models:
       - name: country_code
         data_tests: [unique, not_null]
 
-  - name: stg_osm_collection_runs
-    description: Latest successful traditional-filtered Overpass run per city, with its search box (bbox_*).
+  - name: stg_osm_country_runs
+    description: Latest successful country-wide run per country and dataset (restaurants or boundaries).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [dataset, country_code]
     columns:
-      - name: city_id
+      - name: run_id
+        data_tests: [unique, not_null]
+      - name: dataset
         data_tests:
-          - unique
-          - not_null
-          - relationships:
+          - accepted_values:
               arguments:
-                to: ref('stg_geonames_cities')
-                field: city_id
+                values: ["restaurants", "boundaries"]
+      - name: country_code
+        data_tests: [not_null]
+
+  - name: stg_osm_boundaries
+    description: OSM municipality boundary relations, members still as JSON.
+    columns:
+      - name: municipality_id
+        description: OSM relation id.
+        data_tests: [unique, not_null]
+      - name: country_code
+        data_tests: [not_null]
 
 unit_tests:
   - name: stg_osm_restaurants_extracts_tags

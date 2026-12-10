@@ -6,6 +6,7 @@ select
     exclusion_reason,
     name,
     city_id,
+    municipality_id,
     round(distance_to_city_centre_m::numeric, 1) as distance_to_city_centre_m,
     latitude,
     longitude,
