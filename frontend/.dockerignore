@@ -1,0 +1,9 @@
+# Build context of frontend/Dockerfile.
+node_modules
+dist
+coverage
+.vite
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
