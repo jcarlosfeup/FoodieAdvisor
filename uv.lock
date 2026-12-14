@@ -398,10 +398,13 @@ version = "0.2.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
+dbt = [
+    { name = "dbt-postgres" },
+]
 dev = [
     { name = "dbt-postgres" },
     { name = "foodie-api" },
-    { name = "foodie-collector" },
+    { name = "foodie-collector", extra = ["lab"] },
     { name = "foodie-common" },
     { name = "httpx2" },
     { name = "pytest" },
@@ -412,10 +415,11 @@ dev = [
 [package.metadata]
 
 [package.metadata.requires-dev]
+dbt = [{ name = "dbt-postgres", specifier = ">=1.9" }]
 dev = [
     { name = "dbt-postgres", specifier = ">=1.9" },
     { name = "foodie-api", editable = "api" },
-    { name = "foodie-collector", editable = "collector" },
+    { name = "foodie-collector", extras = ["lab"], editable = "collector" },
     { name = "foodie-common", editable = "packages/foodie_common" },
     { name = "httpx2", specifier = ">=2.15" },
     { name = "pytest", specifier = ">=8.3" },
@@ -446,18 +450,23 @@ version = "0.1.0"
 source = { editable = "collector" }
 dependencies = [
     { name = "foodie-common" },
-    { name = "google-auth" },
     { name = "httpx" },
+]
+
+[package.optional-dependencies]
+lab = [
+    { name = "google-auth" },
     { name = "requests" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "foodie-common", editable = "packages/foodie_common" },
-    { name = "google-auth", specifier = ">=2.0" },
+    { name = "google-auth", marker = "extra == 'lab'", specifier = ">=2.0" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "requests", specifier = ">=2.32" },
+    { name = "requests", marker = "extra == 'lab'", specifier = ">=2.32" },
 ]
+provides-extras = ["lab"]
 
 [[package]]
 name = "foodie-common"

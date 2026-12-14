@@ -6,13 +6,15 @@ requires-python = ">=3.12,<3.13"
 dependencies = []
 
 [dependency-groups]
+# dbt on its own so the dbt image installs exactly the locked version (`uv sync --only-group dbt`).
+dbt = ["dbt-postgres>=1.9"]
 dev = [
     "foodie-common",
-    "foodie-collector",
+    "foodie-collector[lab]",
     "foodie-api",
     "pytest>=8.3",
     "ruff>=0.6",
-    "dbt-postgres>=1.9",
+    { include-group = "dbt" },
     "httpx2>=2.15",
     "pyyaml>=6.0",
 ]

@@ -5,8 +5,14 @@ description = "FoodieAdvisor data ingestion jobs (OpenStreetMap, GeoNames) and t
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "foodie-common",
-    "google-auth>=2.0",
     "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+# Only the Google Places lab (sources/google_places_lab.py) needs these; the ingestion jobs and
+# their container image do not.
+lab = [
+    "google-auth>=2.0",
     "requests>=2.32",
 ]
 

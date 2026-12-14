@@ -69,3 +69,15 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  compose:
+    runs-on: ubuntu-latest
+    env:
+      # Compose requires a password to render the file; nothing runs, so any value will do.
+      POSTGRES_PASSWORD: ci-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose.yaml (all services, including the jobs profile)
+        run: docker compose --profile jobs config --quiet
+      - name: Build the api, frontend, collector and dbt images
+        run: docker compose --profile jobs build

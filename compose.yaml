@@ -1,4 +1,19 @@
-# Phase 1: development database only. The api, frontend, and job services arrive in Phase 6.
+# FoodieAdvisor local stack.
+#   docker compose up -d --build                         db + api + web app on http://127.0.0.1:8080
+#   docker compose run --rm collector cities             jobs (profile "jobs"), run on demand
+#   docker compose run --rm collector boundaries --country PT
+#   docker compose run --rm collector restaurants --country PT
+#   docker compose run --rm dbt build
+# Settings come from .env (POSTGRES_PASSWORD is required). Inside Compose the database host is
+# "db", so DATABASE_URL is built here and never taken from .env (which points at localhost).
+name: foodieadvisor
+
+x-database-url: &database-url postgresql+psycopg://${POSTGRES_USER:-foodie}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-foodie}
+
+x-wait-for-db: &wait-for-db
+  db:
+    condition: service_healthy
+
 services:
   db:
     # Multi-arch build of docker-postgis (the official postgis/postgis image is amd64-only).
@@ -17,6 +32,74 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      target: api
+    image: foodieadvisor-api:${IMAGE_TAG:-dev}
+    # Optional API_* settings from .env; the values below always win.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: *database-url
+      API_HOST: 0.0.0.0
+      API_PORT: "8000"
+      API_RELOAD: "false"
+    depends_on: *wait-for-db
+    # Not published: the browser reaches it through the web app (nginx) on the same origin.
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: foodieadvisor-frontend:${IMAGE_TAG:-dev}
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      # Live, not ready: the app should load (and explain) even before dbt has built the mart.
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  collector:
+    build:
+      context: .
+      target: collector
+    image: foodieadvisor-collector:${IMAGE_TAG:-dev}
+    profiles: [jobs]
+    # Optional collector settings from .env (OVERPASS_URL, HTTP_USER_AGENT, ...).
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: *database-url
+      DATA_DIR: /data
+    volumes:
+      - collector-data:/data
+    depends_on: *wait-for-db
+
+  dbt:
+    build:
+      context: .
+      target: dbt
+    image: foodieadvisor-dbt:${IMAGE_TAG:-dev}
+    profiles: [jobs]
+    environment:
+      DBT_POSTGRES_HOST: db
+      # Inside the network the port is always 5432 (POSTGRES_PORT in .env is the host port).
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-foodie}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-foodie}
+    depends_on: *wait-for-db
 
 volumes:
   pgdata:
+  # GeoNames download cache for the collector.
+  collector-data:

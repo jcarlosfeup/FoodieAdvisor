@@ -1,11 +1,26 @@
+# Build context of the root Dockerfile (Python images). Never send secrets, local state or
+# generated files; the frontend has its own context and .dockerignore.
 .git
+.github
+.claude
+.env
+.env.*
+secrets
+data
 .venv
+**/.venv
 **/__pycache__
 **/*.pyc
 .pytest_cache
 .ruff_cache
-.env
-secrets
-data
+# Python tests only (dbt's tests/ holds the project's singular data tests and must stay).
+api/tests
+collector/tests
+packages/*/tests
+frontend
+transformations/dbt/target
+transformations/dbt/dbt_packages
+transformations/dbt/logs
 **/node_modules
 **/dist
+*.md
