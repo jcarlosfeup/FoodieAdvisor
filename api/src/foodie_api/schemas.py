@@ -1,8 +1,10 @@
 """Response models. Field names are the public API contract."""
 
 from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel, Field
 
 OSM_ATTRIBUTION = (
     "Restaurant data © OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright)"
@@ -83,3 +85,81 @@ class RestaurantPage(BaseModel):
 
 class Health(BaseModel):
     status: str
+
+
+# --- Accounts and lists -------------------------------------------------------------------------
+
+
+def _clean_name(value: str) -> str:
+    """Trim and reject empty names or control characters (names are shown in the UI)."""
+    value = " ".join(value.split())
+    if not value:
+        raise ValueError("must not be empty")
+    if any(ord(char) < 32 for char in value):
+        raise ValueError("must not contain control characters")
+    return value
+
+
+Name = Annotated[str, Field(min_length=1, max_length=60), AfterValidator(_clean_name)]
+
+
+class AuthProviders(BaseModel):
+    """Which sign-in buttons the web app should offer."""
+
+    google: bool
+    dev: bool
+
+
+class Me(BaseModel):
+    user_id: UUID
+    display_name: str
+    email: str | None
+    providers: list[str]
+    created_at: datetime
+
+
+class DisplayNameUpdate(BaseModel):
+    display_name: Name
+
+
+class UserList(BaseModel):
+    list_id: UUID
+    kind: Literal["want_to_go", "custom"]
+    name: str
+    item_count: int
+    created_at: datetime
+
+
+class ListCreate(BaseModel):
+    name: Name
+
+
+class ListRename(BaseModel):
+    name: Name
+
+
+class UserListCollection(BaseModel):
+    items: list[UserList]
+
+
+class ListItem(BaseModel):
+    restaurant_id: str
+    added_at: datetime
+    # False when the restaurant is no longer in the current data (closed, or no longer matches
+    # the traditional filter); then `restaurant` is null.
+    available: bool
+    restaurant: RestaurantSummary | None
+    city_name: str | None
+
+
+class ListItemPage(BaseModel):
+    list: UserList
+    items: list[ListItem]
+    attribution: str = OSM_ATTRIBUTION
+
+
+class RestaurantMemberships(BaseModel):
+    """The current user's lists that contain one restaurant (drives the save buttons)."""
+
+    restaurant_id: str
+    list_ids: list[UUID]

@@ -3,6 +3,7 @@ import { fetchRestaurant } from "../api/client";
 import type { RestaurantSummary } from "../api/types";
 import { formatCuisine } from "../lib/cuisine";
 import { googleMapsUrl } from "../lib/links";
+import { SaveButtons } from "./SaveButtons";
 
 /**
  * The card shown when a pin is clicked. It renders the list data at once and adds the details
@@ -31,6 +32,7 @@ export function RestaurantPopup({ restaurant }: { restaurant: RestaurantSummary 
           <span className="pin-card-label">Hours</span> {detail.opening_hours}
         </p>
       )}
+      <SaveButtons restaurantId={restaurant.restaurant_id} compact />
       <a className="button primary pin-card-link" href={mapsUrl} target="_blank" rel="noopener noreferrer">
         Open in Google Maps
       </a>

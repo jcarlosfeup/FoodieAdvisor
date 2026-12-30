@@ -1,5 +1,6 @@
 """API configuration loaded from environment variables."""
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from foodie_common.settings import DatabaseSettings
@@ -25,3 +26,20 @@ class ApiHttpSettings(BaseSettings):
 
 class ApiSettings(ApiHttpSettings, DatabaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # Where people open the web app. Sign-in redirect URLs are built from it, so it must match a
+    # redirect URI registered with the provider: {APP_PUBLIC_URL}/api/v1/auth/google/callback.
+    app_public_url: str = "http://localhost:5173"
+
+    # Sign in with Google (OAuth client of type "Web application"). Without a client ID the
+    # Google button is not offered.
+    auth_google_client_id: str | None = None
+    auth_google_client_secret: SecretStr | None = None
+    auth_google_issuer: str = "https://accounts.google.com"
+
+    auth_session_days: int = 30
+    # Send the session cookie only over HTTPS. Must be true anywhere the app is served over HTTPS.
+    auth_cookie_secure: bool = False
+    # Development only: a sign-in form that takes just a name, for using lists without Google.
+    # Never enable it where other people can reach the app.
+    auth_dev_login: bool = False

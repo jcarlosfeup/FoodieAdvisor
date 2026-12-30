@@ -1,11 +1,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { fetchRestaurant, fetchRestaurantsInBounds, MAX_RESTAURANTS_PER_VIEW } from "../api/client";
-import type { City, CityDetail } from "../api/types";
+import type { CityDetail } from "../api/types";
 import { countCuisines, filterByCuisines } from "../lib/cuisine";
 import { isViewTooLarge, snapBounds } from "../lib/geo";
 import { CuisineFilter } from "./CuisineFilter";
-import { LocationPicker } from "./LocationPicker";
+import { PageHeader, type Navigation } from "./PageHeader";
 import { RestaurantDetails } from "./RestaurantDetails";
 import { RestaurantList } from "./RestaurantList";
 import { RestaurantMap, type MapView } from "./RestaurantMap";
@@ -14,12 +14,11 @@ interface Props {
   city: CityDetail | null;
   selectedId: string | null;
   onSelectRestaurant: (restaurantId: string | null) => void;
-  onSelectCity: (city: City) => void;
-  onHome: () => void;
+  nav: Navigation;
 }
 
 /** Map page: header with search, sidebar (details, filters, list) and the restaurant map. */
-export function MapExplorer({ city, selectedId, onSelectRestaurant, onSelectCity, onHome }: Props) {
+export function MapExplorer({ city, selectedId, onSelectRestaurant, nav }: Props) {
   const [view, setView] = useState<MapView | null>(null);
   const [cuisines, setCuisines] = useState<ReadonlySet<string>>(new Set());
   const [cuisineCityId, setCuisineCityId] = useState(city?.city_id);
@@ -69,13 +68,7 @@ export function MapExplorer({ city, selectedId, onSelectRestaurant, onSelectCity
 
   return (
     <div className="explorer">
-      <header className="app-header">
-        <button type="button" className="brand-link" onClick={onHome} aria-label="FoodieAdvisor home">
-          <span className="brand-name">FoodieAdvisor</span>
-          <span className="tagline">Traditional restaurants close to you</span>
-        </button>
-        <LocationPicker variant="compact" selectedCity={city} onSelectCity={onSelectCity} />
-      </header>
+      <PageHeader nav={nav} city={city} />
 
       <aside className="sidebar">
         {selectedId && <RestaurantDetails restaurantId={selectedId} onClose={() => onSelectRestaurant(null)} />}
@@ -167,7 +160,7 @@ function ViewStatus(props: ViewStatusProps) {
     message = (
       <>
         <strong>{shown}</strong> {shown === total ? "" : `of ${total} `}traditional restaurant{total === 1 ? "" : "s"} in
-        view
+        the map
         {truncated && ` (first ${MAX_RESTAURANTS_PER_VIEW}; zoom in to see all)`}
       </>
     );

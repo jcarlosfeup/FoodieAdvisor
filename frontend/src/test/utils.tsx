@@ -2,27 +2,37 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { vi } from "vitest";
-import type { City, CityDetail, RestaurantDetail, RestaurantSummary } from "../api/types";
+import type { City, CityDetail, Me, RestaurantDetail, RestaurantSummary, UserList } from "../api/types";
 
 export function renderWithQuery(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-type Handler = (url: URL) => unknown;
+type Handler = (url: URL, init?: RequestInit) => unknown;
 
-/** Stub global fetch with JSON responses keyed by pathname. Returns the mock to inspect calls. */
+/**
+ * Stub global fetch with JSON responses. Routes are keyed by pathname ("/api/v1/me") or by
+ * method and pathname ("PUT /api/v1/me/lists/1/items/n1"); the method-specific key wins.
+ * A handler may return a Response (e.g. jsonResponse(..., 401) or new Response(null, {status: 204})).
+ * Returns the mock to inspect calls.
+ */
 export function mockApi(routes: Record<string, Handler | unknown>) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
-    const route = routes[url.pathname];
-    if (route === undefined) return jsonResponse({ detail: `no mock for ${url.pathname}` }, 404);
-    const body = typeof route === "function" ? (route as Handler)(url) : route;
+    const method = (init?.method ?? "GET").toUpperCase();
+    const route = routes[`${method} ${url.pathname}`] ?? (method === "GET" ? routes[url.pathname] : undefined);
+    if (route === undefined) return jsonResponse({ detail: `no mock for ${method} ${url.pathname}` }, 404);
+    const body = typeof route === "function" ? (route as Handler)(url, init) : route;
     if (body instanceof Response) return body;
     return jsonResponse(body);
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
+}
+
+export function noContent(): Response {
+  return new Response(null, { status: 204 });
 }
 
 export function jsonResponse(body: unknown, status = 200): Response {
@@ -103,3 +113,45 @@ export function restaurantDetail(summary: RestaurantSummary, extra: Partial<Rest
     ...extra,
   };
 }
+
+export const ANA: Me = {
+  user_id: "6b1f3c2e-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+  display_name: "Ana Silva",
+  email: "ana@example.com",
+  providers: ["google"],
+  created_at: "2026-12-14T10:00:00Z",
+};
+
+export const WANT_TO_GO: UserList = {
+  list_id: "11111111-1111-4111-8111-111111111111",
+  kind: "want_to_go",
+  name: "Want to go",
+  item_count: 0,
+  created_at: "2026-12-14T10:00:00Z",
+};
+
+export const LISBON_TRIP: UserList = {
+  list_id: "22222222-2222-4222-8222-222222222222",
+  kind: "custom",
+  name: "Lisbon trip",
+  item_count: 1,
+  created_at: "2026-12-14T10:05:00Z",
+};
+
+/** Routes for a signed-in user with a Want to go list and one custom list. */
+export function signedInRoutes(me: Me = ANA): Record<string, unknown> {
+  return {
+    "/api/v1/auth/providers": { google: true, dev: false },
+    "/api/v1/me": me,
+    "/api/v1/me/lists": { items: [WANT_TO_GO, LISBON_TRIP] },
+  };
+}
+
+/** Routes for a visitor who is not signed in. */
+export function signedOutRoutes(providers = { google: true, dev: false }): Record<string, unknown> {
+  return {
+    "/api/v1/auth/providers": providers,
+    "/api/v1/me": () => jsonResponse({ detail: "sign in required" }, 401),
+  };
+}
+

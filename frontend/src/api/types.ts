@@ -63,3 +63,46 @@ export interface ListResponse<T> {
 export interface RestaurantPage extends ListResponse<RestaurantSummary> {
   next_cursor: string | null;
 }
+
+// --- Accounts and lists (api/src/foodie_api/schemas.py) ---
+
+export interface AuthProviders {
+  google: boolean;
+  dev: boolean;
+}
+
+export interface Me {
+  user_id: string;
+  display_name: string;
+  email: string | null;
+  providers: string[];
+  created_at: string;
+}
+
+export interface UserList {
+  list_id: string;
+  kind: "want_to_go" | "custom";
+  name: string;
+  item_count: number;
+  created_at: string;
+}
+
+export interface ListItem {
+  restaurant_id: string;
+  added_at: string;
+  /** False when the restaurant is no longer in the data; then `restaurant` is null. */
+  available: boolean;
+  restaurant: RestaurantSummary | null;
+  city_name: string | null;
+}
+
+export interface ListItemPage {
+  list: UserList;
+  items: ListItem[];
+  attribution: string;
+}
+
+export interface RestaurantMemberships {
+  restaurant_id: string;
+  list_ids: string[];
+}

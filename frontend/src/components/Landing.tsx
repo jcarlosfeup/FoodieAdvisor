@@ -1,16 +1,22 @@
 import type { City } from "../api/types";
+import { AccountMenu } from "./AccountMenu";
 import { LocationPicker } from "./LocationPicker";
+import type { Navigation } from "./PageHeader";
 
 interface Props {
+  nav: Navigation;
   onSelectCity: (city: City) => void;
   /** Shown above the search field, e.g. when a shared link pointed to an unknown city. */
   notice?: string | null;
 }
 
 /** Front page: brand, tagline and the city search field, centred over a full-screen photo. */
-export function Landing({ onSelectCity, notice }: Props) {
+export function Landing({ nav, onSelectCity, notice }: Props) {
   return (
     <div className="landing">
+      <div className="landing-account">
+        <AccountMenu tone="on-photo" onOpenLists={nav.onOpenLists} onOpenAccount={nav.onOpenAccount} />
+      </div>
       <main className="landing-content">
         <h1 className="brand-title">FoodieAdvisor</h1>
         <p className="brand-tagline">Traditional restaurants close to you</p>

@@ -1,11 +1,16 @@
 import type {
+  AuthProviders,
   Bounds,
   City,
   CityDetail,
+  ListItemPage,
   ListResponse,
+  Me,
   RestaurantDetail,
+  RestaurantMemberships,
   RestaurantPage,
   RestaurantSummary,
+  UserList,
 } from "./types";
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
@@ -60,6 +65,33 @@ async function getJson<T>(path: string, params?: Record<string, QueryValue>, sig
   return (await response.json()) as T;
 }
 
+/**
+ * Requests that change data. The X-Requested-With header is required by the API for every write
+ * (CSRF protection); the session cookie is sent automatically (same origin).
+ */
+async function send<T = void>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json", "X-Requested-With": "FoodieAdvisor" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(buildUrl(path), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: "same-origin",
+  });
+  if (!response.ok) {
+    let detail = response.statusText;
+    try {
+      const parsed = (await response.json()) as { detail?: unknown };
+      if (typeof parsed.detail === "string") detail = parsed.detail;
+    } catch {
+      // keep statusText
+    }
+    throw new ApiError(response.status, detail || `HTTP ${response.status}`);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
 export async function fetchCities(
   options: { country?: string; q?: string; limit?: number },
   signal?: AbortSignal,
@@ -108,4 +140,81 @@ export async function fetchRestaurantsInBounds(
   } while (cursor && restaurants.length < maxRestaurants);
   const truncated = cursor !== null || restaurants.length > maxRestaurants;
   return { restaurants: restaurants.slice(0, maxRestaurants), truncated };
+}
+
+// --- Accounts and lists ---
+
+/** The signed-in user, or null when nobody is signed in. */
+export async function fetchMe(signal?: AbortSignal): Promise<Me | null> {
+  try {
+    return await getJson<Me>("/api/v1/me", undefined, signal);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
+}
+
+export function fetchAuthProviders(signal?: AbortSignal): Promise<AuthProviders> {
+  return getJson<AuthProviders>("/api/v1/auth/providers", undefined, signal);
+}
+
+/** Full-page navigation target for "Continue with Google"; comes back to `returnTo`. */
+export function googleSignInUrl(returnTo: string): string {
+  return buildUrl("/api/v1/auth/google/login", { return_to: returnTo });
+}
+
+export function devSignIn(displayName: string): Promise<Me> {
+  return send<Me>("POST", "/api/v1/auth/dev/login", { display_name: displayName });
+}
+
+export function signOut(): Promise<void> {
+  return send("POST", "/api/v1/auth/logout");
+}
+
+export function updateDisplayName(displayName: string): Promise<Me> {
+  return send<Me>("PATCH", "/api/v1/me", { display_name: displayName });
+}
+
+export function deleteAccount(): Promise<void> {
+  return send("DELETE", "/api/v1/me");
+}
+
+export async function fetchLists(signal?: AbortSignal): Promise<UserList[]> {
+  return (await getJson<{ items: UserList[] }>("/api/v1/me/lists", undefined, signal)).items;
+}
+
+export function fetchList(listId: string, signal?: AbortSignal): Promise<ListItemPage> {
+  return getJson<ListItemPage>(`/api/v1/me/lists/${encodeURIComponent(listId)}`, undefined, signal);
+}
+
+export function createList(name: string): Promise<UserList> {
+  return send<UserList>("POST", "/api/v1/me/lists", { name });
+}
+
+export function renameList(listId: string, name: string): Promise<UserList> {
+  return send<UserList>("PATCH", `/api/v1/me/lists/${encodeURIComponent(listId)}`, { name });
+}
+
+export function deleteList(listId: string): Promise<void> {
+  return send("DELETE", `/api/v1/me/lists/${encodeURIComponent(listId)}`);
+}
+
+function itemPath(listId: string, restaurantId: string): string {
+  return `/api/v1/me/lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(restaurantId)}`;
+}
+
+export function addToList(listId: string, restaurantId: string): Promise<void> {
+  return send("PUT", itemPath(listId, restaurantId));
+}
+
+export function removeFromList(listId: string, restaurantId: string): Promise<void> {
+  return send("DELETE", itemPath(listId, restaurantId));
+}
+
+export function fetchMemberships(restaurantId: string, signal?: AbortSignal): Promise<RestaurantMemberships> {
+  return getJson<RestaurantMemberships>(
+    `/api/v1/me/restaurants/${encodeURIComponent(restaurantId)}/lists`,
+    undefined,
+    signal,
+  );
 }

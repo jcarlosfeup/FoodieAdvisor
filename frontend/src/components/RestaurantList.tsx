@@ -18,7 +18,7 @@ export function RestaurantList({ restaurants, selectedId, onSelect }: Props) {
   if (restaurants.length === 0) return null;
 
   return (
-    <ul className="restaurant-list" aria-label="Restaurants in view">
+    <ul className="restaurant-list" aria-label="Restaurants in the map">
       {restaurants.map((restaurant) => {
         const selected = restaurant.restaurant_id === selectedId;
         return (

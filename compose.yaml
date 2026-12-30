@@ -48,6 +48,10 @@ services:
       API_HOST: 0.0.0.0
       API_PORT: "8000"
       API_RELOAD: "false"
+      # Where people open the app in Compose; Google redirects back to
+      # ${APP_PUBLIC_URL}/api/v1/auth/google/callback (register that URL in the OAuth client).
+      APP_PUBLIC_URL: http://127.0.0.1:${APP_PORT:-8080}
+      # AUTH_GOOGLE_CLIENT_ID / AUTH_GOOGLE_CLIENT_SECRET come from .env (env_file).
     depends_on: *wait-for-db
     # Not published: the browser reaches it through the web app (nginx) on the same origin.
     expose:

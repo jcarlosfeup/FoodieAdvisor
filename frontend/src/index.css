@@ -765,3 +765,469 @@ a {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
 }
+
+/* --- Accounts and lists ------------------------------------------------------------------- */
+
+.header-actions {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.header-actions .location-picker.compact {
+  flex: 0 1 340px;
+  width: auto;
+  min-width: 160px;
+}
+
+/* Account menu (header and landing page) */
+.account-menu {
+  position: relative;
+  flex: 0 0 auto; /* never squeezed: the city search gives way instead */
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Placeholder while the session is being checked, so the header does not jump. */
+.account-menu:empty {
+  width: 72px;
+}
+
+.sign-in-button {
+  white-space: nowrap;
+}
+
+.account-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.account-button:hover {
+  border-color: var(--accent);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1200;
+  width: 280px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+  text-align: left;
+}
+
+.account-popover-email {
+  margin: 2px 6px 8px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: var(--surface-2);
+}
+
+/* Landing page: the account control sits top-right over the photo. */
+.landing-account {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+}
+
+.account-menu.on-photo .sign-in-button,
+.account-menu.on-photo .account-button {
+  border-color: rgb(255 255 255 / 0.35);
+  background: rgb(255 255 255 / 0.12);
+  color: #f8fafc;
+  backdrop-filter: blur(6px);
+}
+
+.account-menu.on-photo .sign-in-button:hover,
+.account-menu.on-photo .account-button:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+
+/* Sign-in options */
+.sign-in-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sign-in-prompt {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.google-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #1f1f1f;
+  font-weight: 500;
+}
+
+.google-button:hover {
+  background: #f8faff;
+  border-color: #d2e3fc;
+}
+
+.google-mark {
+  width: 18px;
+  height: 18px;
+}
+
+.dev-sign-in,
+.inline-form {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dev-sign-in input,
+.inline-form input,
+.list-picker-new input {
+  flex: 1 1 160px;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.button.danger {
+  border-color: #dc2626;
+  color: #dc2626;
+  background: var(--surface);
+}
+
+.button.danger:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.link-button.danger {
+  color: #dc2626;
+}
+
+/* Save buttons (details panel and pin card) */
+.save-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.save-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.save-toggle.saved {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.bookmark-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.save-buttons .sign-in-options {
+  flex: 1 1 100%;
+  margin-top: 4px;
+}
+
+.restaurant-popup .save-buttons {
+  margin: 10px 0 0;
+}
+
+.restaurant-popup .save-toggle {
+  width: 100%;
+  justify-content: center;
+}
+
+.list-picker {
+  flex: 1 1 100%;
+  margin: 4px 0 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.list-picker p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.list-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.list-picker-new {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Account pages (My lists, Account) */
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.page-content {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.page-title {
+  margin: 0 0 20px;
+  font-family: "Playfair Display Variable", Georgia, "Times New Roman", serif;
+  font-size: 2rem;
+}
+
+.card {
+  margin: 0 0 16px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+
+.card label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.card form {
+  margin: 0 0 14px;
+}
+
+.danger-zone {
+  border-color: rgb(220 38 38 / 0.35);
+}
+
+.lists-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.lists-nav ul {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.list-link {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-link:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.list-link.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.new-list-form label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.list-panel {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.list-heading h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.list-actions {
+  display: flex;
+  gap: 14px;
+  font-size: 0.85rem;
+}
+
+.empty-list {
+  margin: 8px 0;
+}
+
+.saved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.saved-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.saved-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.saved-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 760px) {
+  .lists-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .header-actions {
+    flex: 1 1 100%;
+  }
+
+  .header-actions .location-picker {
+    flex: 1 1 auto;
+  }
+
+  .saved-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

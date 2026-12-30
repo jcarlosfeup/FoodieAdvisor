@@ -4,7 +4,7 @@ import { buildClusterIndex, visibleFeatures } from "./clusters";
 import { countCuisines, filterByCuisines, formatCuisine } from "./cuisine";
 import { containsPoint, isViewTooLarge, snapBounds } from "./geo";
 import { directionsUrl, googleMapsUrl, phoneHref, safeWebsite } from "./links";
-import { readUrlState, writeUrlState } from "./urlState";
+import { EMPTY_STATE, readSignInFailed, readUrlState, writeUrlState } from "./urlState";
 
 describe("geo", () => {
   const porto = { min_latitude: 41.1, min_longitude: -8.68, max_latitude: 41.19, max_longitude: -8.55 };
@@ -117,15 +117,34 @@ describe("clusters", () => {
 });
 
 describe("url state", () => {
+  const LIST = "3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c";
+
   it("reads only valid ids", () => {
-    expect(readUrlState("?city=2735943&restaurant=n123")).toEqual({ cityId: 2735943, restaurantId: "n123" });
-    expect(readUrlState("?city=abc&restaurant=x1")).toEqual({ cityId: null, restaurantId: null });
+    expect(readUrlState("?city=2735943&restaurant=n123")).toEqual({
+      ...EMPTY_STATE,
+      cityId: 2735943,
+      restaurantId: "n123",
+    });
+    expect(readUrlState("?city=abc&restaurant=x1")).toEqual(EMPTY_STATE);
+  });
+
+  it("reads the lists and account pages", () => {
+    expect(readUrlState(`?page=lists&list=${LIST}`)).toEqual({ ...EMPTY_STATE, page: "lists", listId: LIST });
+    expect(readUrlState("?page=account")).toEqual({ ...EMPTY_STATE, page: "account" });
+    expect(readUrlState("?page=admin&list=not-a-uuid")).toEqual(EMPTY_STATE);
   });
 
   it("writes and clears the query string", () => {
-    writeUrlState({ cityId: 2735943, restaurantId: "w5" });
+    writeUrlState({ ...EMPTY_STATE, cityId: 2735943, restaurantId: "w5" });
     expect(window.location.search).toBe("?city=2735943&restaurant=w5");
-    writeUrlState({ cityId: null, restaurantId: null });
+    writeUrlState({ ...EMPTY_STATE, page: "lists", listId: LIST });
+    expect(window.location.search).toBe(`?page=lists&list=${LIST}`);
+    writeUrlState(EMPTY_STATE);
     expect(window.location.search).toBe("");
+  });
+
+  it("notices a failed sign-in once", () => {
+    expect(readSignInFailed("?signin=failed")).toBe(true);
+    expect(readSignInFailed("?city=1")).toBe(false);
   });
 });

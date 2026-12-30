@@ -3,6 +3,7 @@ import { fetchRestaurant } from "../api/client";
 import type { RestaurantDetail } from "../api/types";
 import { formatCuisine } from "../lib/cuisine";
 import { directionsUrl, phoneHref, safeWebsite } from "../lib/links";
+import { SaveButtons } from "./SaveButtons";
 
 interface Props {
   restaurantId: string;
@@ -60,6 +61,7 @@ function DetailsBody({ restaurant }: { restaurant: RestaurantDetail }) {
         <dt>Rating</dt>
         <dd className="muted">Not rated yet</dd>
       </dl>
+      <SaveButtons restaurantId={restaurant.restaurant_id} />
       <div className="actions">
         <a
           className="button primary"

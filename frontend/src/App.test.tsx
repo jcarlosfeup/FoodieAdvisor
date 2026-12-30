@@ -150,12 +150,12 @@ describe("map explorer", () => {
     await screen.findByText("map city: Porto");
 
     await user.click(screen.getByRole("button", { name: "show Porto centre" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("2 traditional restaurants in view");
+    expect(await screen.findByRole("status")).toHaveTextContent("2 traditional restaurants in the map");
     expect(screen.getByText("markers: n1,n2")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Regional 1/ }));
-    expect(screen.getByRole("status")).toHaveTextContent("1 of 2 traditional restaurants in view");
-    const list = screen.getByRole("list", { name: "Restaurants in view" });
+    expect(screen.getByRole("status")).toHaveTextContent("1 of 2 traditional restaurants in the map");
+    const list = screen.getByRole("list", { name: "Restaurants in the map" });
     expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual([expect.stringContaining("Tasca B")]);
     expect(screen.getByText("markers: n2")).toBeInTheDocument();
 
